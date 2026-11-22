@@ -1,55 +1,23 @@
-import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
 import { requireSchoolAuth } from '@/lib/school/authz';
-import { mapAuthzError } from '@/lib/school/http';
+import { jsonError, jsonOk, mapAuthzError } from '@/lib/school/http';
+import { getStudentResults, summarizeResults } from '@/lib/results-service';
 
+const AUTHZ_ERRORS = ['UNAUTHORIZED', 'FORBIDDEN', 'NO_WORKSPACE', 'WORKSPACE_SUSPENDED'];
+
+/**
+ * GET /api/results/analytics
+ *
+ * Figures over the signed-in student's own results. Returns zero and null
+ * rather than sample numbers when the student has no results yet.
+ */
 export async function GET() {
   try {
     const ctx = await requireSchoolAuth();
-    const results = await prisma.result.findMany({ where: { studentId: ctx.userId } });
-
-    if (results.length === 0) {
-      // Mocked fallback analytics
-      return NextResponse.json({
-        success: true,
-        data: {
-          averageScore: 89.5,
-          highestScore: 94.0,
-          examsCompleted: 2,
-          currentRank: 1
-        }
-      });
-    }
-
-    const totalPercentage = results.reduce((acc, r) => acc + r.percentage, 0);
-    const averageScore = Math.round((totalPercentage / results.length) * 10) / 10;
-    const highestScore = Math.max(...results.map(r => r.percentage));
-    const examsCompleted = results.length;
-    
-    // Sort chronologically desc to find the current rank (latest attempted rank)
-    const sortedDesc = [...results].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    const currentRank = sortedDesc[0]?.rank || null;
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        averageScore,
-        highestScore,
-        examsCompleted,
-        currentRank
-      }
-    });
-  } catch (error: any) {
-    if (['UNAUTHORIZED', 'FORBIDDEN', 'NO_WORKSPACE', 'WORKSPACE_SUSPENDED'].includes(error?.message)) {
-      return mapAuthzError(error);
-    }
+    const results = await getStudentResults(ctx.userId, ctx.workspaceId || undefined);
+    return jsonOk(summarizeResults(results));
+  } catch (error) {
+    if (error instanceof Error && AUTHZ_ERRORS.includes(error.message)) return mapAuthzError(error);
     console.error('[API_RESULTS_ANALYTICS_ERROR]', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: error.message || 'Failed to fetch analytics',
-      },
-      { status: 500 }
-    );
+    return jsonError('ANALYTICS_FAILED', 'These figures could not be loaded.', 500);
   }
 }

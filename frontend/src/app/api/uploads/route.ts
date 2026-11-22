@@ -30,12 +30,20 @@ export async function POST(req: NextRequest) {
   const contentType = req.headers.get('content-type') || '';
   const body = await req.arrayBuffer();
 
-  const backendRes = await fetch(`${BACKEND_BASE_URL}/api/uploads`, {
-    method: 'POST',
-    headers: { 'Content-Type': contentType, cookie },
-    body,
-    cache: 'no-store',
-  });
+  let backendRes: Response;
+  try {
+    backendRes = await fetch(`${BACKEND_BASE_URL}/api/uploads`, {
+      method: 'POST',
+      headers: { 'Content-Type': contentType, cookie },
+      body,
+      cache: 'no-store',
+    });
+  } catch {
+    return NextResponse.json(
+      { success: false, error: { code: 'BACKEND_UNAVAILABLE', message: 'The upload did not reach the server. Try again.' } },
+      { status: 504 }
+    );
+  }
 
   const text = await backendRes.text();
   return new NextResponse(text, {

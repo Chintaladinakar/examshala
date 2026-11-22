@@ -1,84 +1,169 @@
 'use client';
 
-import React, { useState } from 'react';
+import * as React from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FileText, ClipboardList, ClipboardCheck, Megaphone, Search } from 'lucide-react';
+import { ClipboardList, FileText, Megaphone, Search, SearchX } from 'lucide-react';
+import { Panel } from '@/components/app/panel';
+import { EmptyState } from '@/components/app/states';
+import { SearchInput, Toolbar } from '@/components/app/toolbar';
+import { Button } from '@/components/ui/button';
+import { formatDate, pluralize } from '@/lib/format';
 import type { StudentSearchResults } from '@/lib/student/data';
 
-export function SearchResultsInteractive({ query, results }: { query: string; results: StudentSearchResults }) {
+type Row = { id: string; title: string; meta?: string; href?: string };
+
+export function SearchBox({ initialQuery }: { initialQuery: string }) {
   const router = useRouter();
-  const [value, setValue] = useState(query);
+  const [value, setValue] = React.useState(initialQuery);
+  const [pending, startTransition] = React.useTransition();
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (value.trim()) {
-      router.push(`/studentdashboard/search?q=${encodeURIComponent(value.trim())}`);
-    }
-  };
-
-  const totalCount =
-    results.materials.length + results.assignments.length + results.exams.length + results.announcements.length;
-
-  const sections = [
-    { key: 'materials', label: 'Study Materials', icon: FileText, items: results.materials, color: 'bg-indigo-50 text-indigo-600' },
-    { key: 'assignments', label: 'Assignments', icon: ClipboardList, items: results.assignments, color: 'bg-amber-50 text-amber-600' },
-    { key: 'exams', label: 'Exams', icon: ClipboardCheck, items: results.exams, color: 'bg-emerald-50 text-emerald-600' },
-    { key: 'announcements', label: 'Announcements', icon: Megaphone, items: results.announcements, color: 'bg-teal-50 text-teal-600' },
-  ] as const;
+  React.useEffect(() => setValue(initialQuery), [initialQuery]);
 
   return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-slate-400">Search</p>
-        <h1 className="text-2xl font-bold text-slate-900">Search Results</h1>
-      </div>
-
-      <form onSubmit={submit} className="relative max-w-xl">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const q = value.trim();
+        startTransition(() => {
+          router.push(`/studentdashboard/search${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+        });
+      }}
+    >
+      <Toolbar>
+        <SearchInput
           value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="Search across materials, assignments, exams, announcements..."
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-400"
+          onChange={setValue}
+          placeholder="Search exams, materials, assignments, announcements"
+          className="sm:w-96"
+          autoFocus={!initialQuery}
         />
-      </form>
+        <Button type="submit" variant="outline" size="sm" disabled={pending}>
+          Search
+        </Button>
+      </Toolbar>
+    </form>
+  );
+}
 
-      {query && (
-        <p className="text-sm text-slate-500">
-          {totalCount} result{totalCount === 1 ? '' : 's'} for &ldquo;{query}&rdquo;
-        </p>
-      )}
+export function SearchResultsInteractive({ query, results }: { query: string; results: StudentSearchResults }) {
+  const sections: Array<{ key: string; label: string; icon: typeof FileText; rows: Row[] }> = [
+    {
+      key: 'exams',
+      label: 'Exams',
+      icon: ClipboardList,
+      rows: results.exams.map((e) => ({
+        id: e.id,
+        title: e.title,
+        meta: e.examType ? e.examType.replace(/[_-]+/g, ' ') : undefined,
+        href: `/studentdashboard/exams/${e.id}`,
+      })),
+    },
+    {
+      key: 'materials',
+      label: 'Study materials',
+      icon: FileText,
+      rows: results.materials.map((m) => ({
+        id: m.id,
+        title: m.title,
+        meta: [m.subject, m.type].filter(Boolean).join(' · ') || undefined,
+      })),
+    },
+    {
+      key: 'assignments',
+      label: 'Assignments',
+      icon: ClipboardList,
+      rows: results.assignments.map((a) => ({
+        id: a.id,
+        title: a.title,
+        meta: a.dueDate ? `Due ${formatDate(a.dueDate)}` : undefined,
+      })),
+    },
+    {
+      key: 'announcements',
+      label: 'Announcements',
+      icon: Megaphone,
+      rows: results.announcements.map((n) => ({
+        id: n.id,
+        title: n.title,
+        meta: n.createdAt ? formatDate(n.createdAt) : undefined,
+        href: `/studentdashboard/announcements?search=${encodeURIComponent(n.title)}`,
+      })),
+    },
+  ];
 
-      {query && totalCount === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-100 shadow-3xs p-10 text-center text-sm text-slate-400">
-          No results found. Try a different search term.
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {sections.map((section) => {
-            if (section.items.length === 0) return null;
-            const Icon = section.icon;
-            return (
-              <div key={section.key} className="bg-white rounded-3xl border border-slate-100 shadow-3xs overflow-hidden">
-                <div className="p-5 border-b border-slate-50 flex items-center gap-2">
-                  <Icon className="w-4 h-4 text-slate-500" />
-                  <h2 className="font-semibold text-slate-900 text-sm">{section.label}</h2>
-                </div>
-                <div className="divide-y divide-slate-50">
-                  {section.items.map((item: any) => (
-                    <div key={item.id} className="p-4 px-5 flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${section.color}`}>
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <p className="text-sm font-medium text-slate-800 truncate">{item.title}</p>
+  const total = sections.reduce((sum, s) => sum + s.rows.length, 0);
+
+  if (!query) {
+    return (
+      <Panel flush>
+        <EmptyState
+          icon={Search}
+          title="Search your workspace"
+          description="Type anything above to look through exams, study materials, assignments and announcements for your classes."
+        />
+      </Panel>
+    );
+  }
+
+  if (total === 0) {
+    return (
+      <Panel flush>
+        <EmptyState
+          icon={SearchX}
+          title={`Nothing found for “${query}”`}
+          description="Check the spelling, or try a shorter word — search matches titles, subjects and topics."
+        />
+      </Panel>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        {pluralize(total, 'result')} for “{query}”
+      </p>
+      {sections.map((section) => {
+        if (section.rows.length === 0) return null;
+        const Icon = section.icon;
+        return (
+          <Panel
+            key={section.key}
+            title={section.label}
+            description={pluralize(section.rows.length, 'match', 'matches')}
+            flush
+          >
+            <ul className="divide-y">
+              {section.rows.map((row) => {
+                const body = (
+                  <>
+                    <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{row.title}</p>
+                      {row.meta && <p className="mt-0.5 truncate text-xs text-muted-foreground">{row.meta}</p>}
                     </div>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+                  </>
+                );
+                return (
+                  <li key={`${section.key}-${row.id}`}>
+                    {row.href ? (
+                      <Link
+                        href={row.href}
+                        className="flex gap-3 px-4 py-3 outline-none transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 md:px-5"
+                      >
+                        {body}
+                      </Link>
+                    ) : (
+                      <div className="flex gap-3 px-4 py-3 md:px-5">{body}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+        );
+      })}
     </div>
   );
 }

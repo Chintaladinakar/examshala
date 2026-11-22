@@ -7,6 +7,9 @@ import { detectFileKind, ALLOWED_KINDS_BY_TYPE, KIND_MIME_TYPES } from '../lib/f
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 
+// What a student may hand in: documents and images, no video.
+const STUDENT_UPLOAD_TYPES = ['PDF', 'DOC', 'PPT', 'EXCEL', 'IMAGE', 'ZIP', 'NOTES'];
+
 // Buffered in memory (capped at MAX_FILE_BYTES) rather than streamed straight to disk so the
 // magic-byte check below runs before anything is written — a rejected upload never touches disk.
 export const uploadMiddleware = multer({
@@ -33,9 +36,27 @@ export const uploadFile = async (req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
+    // This route was written for staff publishing study material, which is why a student
+    // used to be refused outright — and why a student could not attach anything to a piece
+    // of homework. A student may now upload, but only as submission work (`purpose`), and
+    // only the document and image types below: not video, which is neither needed for
+    // handed-in work nor cheap to store. Everything after this point is identical for
+    // every role, so a student's file gets the same magic-byte verification, the same
+    // server-generated key and the same opaque id as a teacher's.
     const role = user.role.toLowerCase();
-    if (['student', 'parent'].includes(role)) {
+    const purpose = String(req.body?.purpose || 'material').toLowerCase();
+    const isStudent = role === 'student';
+
+    if (role === 'parent') {
       res.status(403).json({ success: false, message: 'Access denied. You do not have permission to upload files.' });
+      return;
+    }
+    if (isStudent && purpose !== 'submission') {
+      res.status(403).json({
+        success: false,
+        code: 'SUBMISSION_UPLOADS_ONLY',
+        message: 'You can only upload files as part of an assignment submission.',
+      });
       return;
     }
 
@@ -46,11 +67,12 @@ export const uploadFile = async (req: AuthRequest, res: Response): Promise<void>
     }
 
     const declaredType = String(req.body?.materialType || '').toUpperCase();
-    const allowedKinds = ALLOWED_KINDS_BY_TYPE[declaredType];
+    const permittedTypes = isStudent ? STUDENT_UPLOAD_TYPES : Object.keys(ALLOWED_KINDS_BY_TYPE);
+    const allowedKinds = permittedTypes.includes(declaredType) ? ALLOWED_KINDS_BY_TYPE[declaredType] : undefined;
     if (!allowedKinds) {
       res.status(400).json({
         success: false,
-        message: `materialType must be one of: ${Object.keys(ALLOWED_KINDS_BY_TYPE).join(', ')}`,
+        message: `materialType must be one of: ${permittedTypes.join(', ')}`,
       });
       return;
     }

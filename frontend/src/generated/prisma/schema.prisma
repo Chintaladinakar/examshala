@@ -1,3 +1,7 @@
+// Mirror of backend/prisma/schema.prisma for the frontend's direct database reads.
+// Keep the models identical to the backend schema; only the generator/datasource blocks differ.
+// Regenerate with: npx prisma generate
+
 generator client {
   provider = "prisma-client-js"
   output   = "../src/generated/prisma"
@@ -9,19 +13,20 @@ datasource db {
 }
 
 model User {
-  id                String   @id
-  username          String?  @unique
+  id                String    @id
+  username          String?   @unique
   name              String
-  email             String   @unique
+  email             String    @unique
   passwordHash      String?
-  role              String   @default("student")
-  isActive          Boolean  @default(true)
-  status            String   @default("ACTIVE") // ACTIVE, INACTIVE, INVITED
+  role              String    @default("student")
+  isActive          Boolean   @default(true)
+  status            String    @default("ACTIVE") // ACTIVE, INACTIVE, INVITED
   workspaceId       String?
   mode              String? // principal | teacher
-  firstLogin        Boolean  @default(true)
+  firstLogin        Boolean   @default(true)
   notificationPrefs Json?
-  createdAt         DateTime @default(now())
+  createdAt         DateTime  @default(now())
+  deletedAt         DateTime? // set by admin "delete user" (soft-delete — see controllers/admin.controller.ts deleteUser)
 
   // Relations
   attempts        AssessmentAttempt[]
@@ -30,28 +35,50 @@ model User {
   studentLinks    ParentStudentLink[]       @relation("StudentRelation")
   parentLinks     ParentStudentLink[]       @relation("ParentRelation")
   studentProfiles StudentWorkspaceProfile[]
+  teacherProfiles TeacherWorkspaceProfile[]
 
   // School SaaS SaaS Relations
-  classTeachers       ClassTeacher[]
-  classStudents       ClassStudent[]
-  attendances         Attendance[]
-  markedAttendances   Attendance[]              @relation("MarkedBy")
-  updatedAttendances  Attendance[]              @relation("UpdatedBy")
-  schoolAssignments   Assignment[]
-  feedbacks           AssignmentFeedback[]
-  submissions         AssignmentSubmission[]
-  reviewedSubmissions AssignmentSubmission[]    @relation("SubmissionReviewer")
-  rubrics             Rubric[]
-  materials           Material[]
-  questions           Question[]
-  exams               Exam[]
-  examAttempts        ExamAttempt[]
-  conversationLinks   ConversationParticipant[]
-  sentMessages        Message[]
-  schoolLogs          SchoolLog[]
-  results             Result[]
-  teacherSubjects     TeacherSubject[]
-  timetableSlots      TimetableSlot[]
+  classTeachers         ClassTeacher[]
+  classStudents         ClassStudent[]
+  attendances           Attendance[]
+  markedAttendances     Attendance[]              @relation("MarkedBy")
+  updatedAttendances    Attendance[]              @relation("UpdatedBy")
+  schoolAssignments     Assignment[]
+  feedbacks             AssignmentFeedback[]
+  submissions           AssignmentSubmission[]
+  reviewedSubmissions   AssignmentSubmission[]    @relation("SubmissionReviewer")
+  rubrics               Rubric[]
+  materials             Material[]
+  questions             Question[]
+  exams                 Exam[]
+  examAttempts          ExamAttempt[]
+  conversationLinks     ConversationParticipant[]
+  sentMessages          Message[]
+  schoolLogs            SchoolLog[]
+  results               Result[]
+  teacherSubjects       TeacherSubject[]
+  timetableSlots        TimetableSlot[]
+  leaveRequests         LeaveRequest[]            @relation("LeaveRequester")
+  reviewedLeaveRequests LeaveRequest[]            @relation("LeaveReviewer")
+  calendarEvents        CalendarEvent[]
+  refreshTokens         RefreshToken[]
+  uploadedFiles         UploadedFile[]
+
+  @@index([workspaceId])
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String? // tokenHash of the rotated replacement, for audit/debugging reuse
+  createdAt  DateTime  @default(now())
+
+  User User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model OTP {
@@ -83,6 +110,7 @@ model Workspace {
 
   memberships     WorkspaceMembership[]
   studentProfiles StudentWorkspaceProfile[]
+  teacherProfiles TeacherWorkspaceProfile[]
   assignments     AssessmentAssignment[]
   notifications   Notification[]
   classes         Class[]
@@ -93,6 +121,10 @@ model Workspace {
   departments     Department[]
   subjects        Subject[]
   timetableSlots  TimetableSlot[]
+  leaveRequests   LeaveRequest[]
+  calendarEvents  CalendarEvent[]
+  results         Result[]
+  uploadedFiles   UploadedFile[]
 }
 
 model WorkspaceMembership {
@@ -120,6 +152,27 @@ model StudentWorkspaceProfile {
   @@unique([userId, workspaceId])
 }
 
+// A teacher's professional details, recorded by the principal of one workspace.
+// Workspace-scoped like StudentWorkspaceProfile: the same person can teach at
+// several institutions, and each keeps its own contact number and its own record
+// of their qualification and experience.
+model TeacherWorkspaceProfile {
+  id              String   @id @default(uuid())
+  userId          String
+  workspaceId     String
+  phone           String?
+  qualification   String?
+  experienceYears Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  User      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+  @@index([workspaceId])
+}
+
 model Exam {
   id                String    @id @default(uuid())
   workspaceId       String
@@ -143,7 +196,7 @@ model Exam {
 
   Workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   Class         Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
-  CreatedBy     User           @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  CreatedBy     User           @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
   examQuestions ExamQuestion[]
   attempts      ExamAttempt[]
 
@@ -182,7 +235,7 @@ model ExamAttempt {
   createdAt            DateTime  @default(now())
 
   Exam    Exam         @relation(fields: [examId], references: [id], onDelete: Cascade)
-  Student User         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  Student User         @relation(fields: [studentId], references: [id], onDelete: Restrict)
   answers ExamAnswer[]
 
   @@unique([examId, studentId])
@@ -355,6 +408,26 @@ model Notification {
   createdAt   DateTime @default(now())
 
   Workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model CalendarEvent {
+  id              String    @id @default(uuid())
+  workspaceId     String
+  title           String
+  description     String?
+  eventType       String // holiday | meeting | ptm | workshop | sports | other
+  startDate       DateTime
+  endDate         DateTime?
+  createdByUserId String
+  createdAt       DateTime  @default(now())
+
+  Workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  CreatedBy User      @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([startDate])
 }
 
 model ParentStudentLink {
@@ -381,6 +454,9 @@ model AuditLog {
   entityId   String
   details    Json?
   createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
 }
 
 model Invite {
@@ -501,7 +577,7 @@ model Attendance {
   createdAt      DateTime @default(now())
 
   Class     Class @relation(fields: [classId], references: [id], onDelete: Cascade)
-  Student   User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  Student   User  @relation(fields: [studentId], references: [id], onDelete: Restrict)
   MarkedBy  User  @relation("MarkedBy", fields: [markedByUserId], references: [id])
   UpdatedBy User  @relation("UpdatedBy", fields: [lastUpdatedBy], references: [id])
 
@@ -527,7 +603,7 @@ model Assignment {
   studentId   String?
 
   Class       Class                  @relation(fields: [classId], references: [id], onDelete: Cascade)
-  Creator     User                   @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  Creator     User                   @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
   feedbacks   AssignmentFeedback[]
   submissions AssignmentSubmission[]
   rubric      Rubric?
@@ -545,7 +621,7 @@ model Rubric {
   createdAt       DateTime @default(now())
 
   Assignment Assignment        @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  CreatedBy  User              @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  CreatedBy  User              @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
   criteria   RubricCriterion[]
 }
 
@@ -584,7 +660,7 @@ model AssignmentFeedback {
   createdAt       DateTime @default(now())
 
   Assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  Creator    User       @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  Creator    User       @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
 }
 
 model AssignmentSubmission {
@@ -614,7 +690,7 @@ model AssignmentSubmission {
   plagiarismCheckedAt DateTime?
 
   Assignment   Assignment    @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  Student      User          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  Student      User          @relation(fields: [studentId], references: [id], onDelete: Restrict)
   ReviewedBy   User?         @relation("SubmissionReviewer", fields: [reviewedByUserId], references: [id])
   rubricScores RubricScore[]
 
@@ -646,7 +722,7 @@ model Question {
   updatedAt       DateTime @updatedAt
 
   Workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  CreatedBy     User           @relation(fields: [createdByUserId], references: [id], onDelete: Cascade)
+  CreatedBy     User           @relation(fields: [createdByUserId], references: [id], onDelete: Restrict)
   examQuestions ExamQuestion[]
   examAnswers   ExamAnswer[]
 
@@ -661,7 +737,8 @@ model Material {
   id               String    @id @default(uuid())
   title            String
   type             String // PDF, DOC, PPT, LINK, NOTES
-  fileUrl          String
+  fileUrl          String // for type=LINK: a validated external http(s) URL; otherwise an internal /api/materials/file/:id path backed by UploadedFile
+  uploadedFileId   String?   @unique
   subject          String
   chapter          String?
   topic            String?
@@ -674,13 +751,32 @@ model Material {
   downloadCount    Int       @default(0)
   uploadDate       DateTime  @default(now())
 
-  Workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  Class      Class?    @relation(fields: [classId], references: [id], onDelete: SetNull)
-  UploadedBy User      @relation(fields: [uploadedByUserId], references: [id], onDelete: Cascade)
+  Workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  Class        Class?        @relation(fields: [classId], references: [id], onDelete: SetNull)
+  UploadedBy   User          @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  UploadedFile UploadedFile? @relation(fields: [uploadedFileId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId])
   @@index([classId])
   @@index([subject])
+}
+
+model UploadedFile {
+  id               String   @id @default(uuid())
+  workspaceId      String
+  uploadedByUserId String
+  originalName     String
+  mimeType         String
+  sizeBytes        Int
+  storageKey       String   @unique // relative path under the private, non-web-served uploads root
+  createdAt        DateTime @default(now())
+
+  Workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  UploadedBy User      @relation(fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  Material   Material?
+
+  @@index([workspaceId])
+  @@index([uploadedByUserId])
 }
 
 model SchoolLog {
@@ -691,7 +787,30 @@ model SchoolLog {
   entityId   String
   timestamp  DateTime @default(now())
 
-  User User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  User User @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+
+model LeaveRequest {
+  id               String    @id @default(uuid())
+  workspaceId      String
+  requesterId      String
+  requesterRole    String // "student" | "teacher"
+  startDate        DateTime
+  endDate          DateTime
+  reason           String
+  status           String    @default("pending") // pending | approved | rejected
+  reviewedByUserId String?
+  reviewNote       String?
+  reviewedAt       DateTime?
+  createdAt        DateTime  @default(now())
+
+  Workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  Requester  User      @relation("LeaveRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  ReviewedBy User?     @relation("LeaveReviewer", fields: [reviewedByUserId], references: [id])
+
+  @@index([workspaceId])
+  @@index([requesterId])
+  @@index([status])
 }
 
 model PlatformSettings {
@@ -702,21 +821,27 @@ model PlatformSettings {
 }
 
 model Result {
-  id         String   @id @default(cuid())
-  studentId  String
-  examId     String
-  subject    String
-  score      Int
-  totalMarks Int
-  percentage Float
-  grade      String
-  rank       Int?
-  status     String
-  feedback   String?
-  timeTaken  Int?
-  createdAt  DateTime @default(now())
+  id          String   @id @default(cuid())
+  workspaceId String?
+  studentId   String
+  examId      String
+  subject     String
+  score       Int
+  totalMarks  Int
+  percentage  Float
+  grade       String
+  rank        Int?
+  status      String
+  feedback    String?
+  timeTaken   Int?
+  createdAt   DateTime @default(now())
 
-  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  student   User       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  Workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([studentId])
+  @@index([examId])
 }
 
 model TimetableSlot {

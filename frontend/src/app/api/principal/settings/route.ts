@@ -32,15 +32,33 @@ export async function POST(req: NextRequest) {
   return jsonError('BAD_REQUEST', 'Unknown entityType', 400);
 }
 
+/** Workspace columns `updateWorkspaceProfile` accepts beside the name. */
+const WORKSPACE_FIELDS = [
+  'institutionType',
+  'address',
+  'contactNumber',
+  'contactEmail',
+  'academicYear',
+  'term',
+  'semester',
+] as const;
+
 export async function PATCH(req: NextRequest) {
   const body = (await req.json().catch(() => ({}))) as {
     action?: 'update_workspace' | 'archive_class';
     workspaceName?: string;
     classId?: string;
-  };
+  } & Partial<Record<(typeof WORKSPACE_FIELDS)[number], string | null>>;
 
   if (body.action === 'update_workspace') {
-    return proxyToBackend(req, '/api/school/settings/workspace', { method: 'PATCH', body: { workspaceName: body.workspaceName } });
+    // Only the keys the caller actually sent are forwarded: the backend leaves
+    // a column alone when its key is absent, so one panel's save cannot blank
+    // the fields another panel owns.
+    const payload: Record<string, unknown> = { workspaceName: body.workspaceName };
+    for (const field of WORKSPACE_FIELDS) {
+      if (body[field] !== undefined) payload[field] = body[field];
+    }
+    return proxyToBackend(req, '/api/school/settings/workspace', { method: 'PATCH', body: payload });
   }
   if (body.action === 'archive_class') {
     if (!body.classId) return jsonError('BAD_REQUEST', 'classId is required', 400);

@@ -1,38 +1,74 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
-import React from 'react';
+import { Brand } from '@/components/shell/brand';
+import { ThemeToggle } from '@/components/shell/theme-toggle';
+import { Panel } from '@/components/app/panel';
+import { Button } from '@/components/ui/button';
 
-export default function ComingSoonPage() {
+export const metadata: Metadata = {
+  title: 'Not available yet',
+  robots: { index: false, follow: true },
+};
+
+/** Keeps a link's `?feature=` label short and plain before showing it back. */
+function featureLabel(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (!raw) return null;
+  const cleaned = raw.replace(/[^\p{L}\p{N} &'-]/gu, ' ').replace(/\s+/g, ' ').trim();
+  return cleaned ? cleaned.slice(0, 40) : null;
+}
+
+/**
+ * A few older links point here. Rather than promise anything, the page says
+ * plainly that the page does not exist yet and sends people somewhere real.
+ */
+export default async function ComingSoonPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ feature?: string | string[] }>;
+}) {
+  const feature = featureLabel((await searchParams).feature);
+
   return (
-    <div className="min-h-screen bg-[#FDFBF7] flex items-center justify-center p-6 text-slate-800 font-sans selection:bg-teal-100 selection:text-teal-900">
-      <div className="max-w-2xl w-full bg-white rounded-3xl p-10 md:p-16 text-center border border-slate-100 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.05)] relative overflow-hidden">
-        
-        {/* Dramatic background effect */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[150%] h-[150%] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-amber-100/50 via-white to-transparent opacity-50 blur-2xl -z-10 pointer-events-none"></div>
+    <div className="flex min-h-dvh flex-col">
+      <header className="flex items-center justify-between gap-2 border-b px-4 py-3 sm:px-6">
+        <Brand href="/" />
+        <ThemeToggle />
+      </header>
 
-        <div className="w-20 h-20 bg-amber-50 rounded-2xl flex items-center justify-center mx-auto mb-8 shadow-sm border border-amber-100/50 transform -rotate-6">
-          <span className="text-4xl">🚧</span>
+      <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-10 sm:px-6">
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <h1 className="text-2xl font-semibold tracking-[-0.025em]">
+              {feature ? `${feature} isn’t built yet` : 'This page isn’t built yet'}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              There is nothing behind this link today. It is here so older links keep working, not because something is
+              about to appear.
+            </p>
+          </div>
+
+          <Panel title="What does work">
+            <p className="text-sm text-muted-foreground">
+              Exams, question banks, grading, results, attendance, timetables, materials and messaging all run inside a
+              workspace. Sign in and you land on the dashboard for your role.
+            </p>
+          </Panel>
+
+          <div className="flex flex-wrap gap-2">
+            <Button asChild size="lg" className="h-10">
+              <Link href="/">Back to home</Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="h-10">
+              <Link href="/signin">Sign in</Link>
+            </Button>
+          </div>
         </div>
-        
-        <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight mb-6">
-          Hold your horses!
-        </h1>
-        
-        <p className="text-lg md:text-xl text-slate-600 leading-relaxed mb-10">
-          Our developers are locked in the basement fueled entirely by caffeine and existential dread, furiously typing away to build this page. 
-          <br/><br/>
-          It's going to be <span className="font-semibold text-teal-700 italic">magnificent</span>... once it actually exists. 
-        </p>
+      </main>
 
-        <Link 
-          href="/" 
-          className="inline-flex items-center gap-2 px-8 py-3.5 bg-slate-900 text-white font-medium rounded-xl shadow-sm hover:bg-slate-800 hover:shadow-md hover:-translate-y-0.5 transition-all focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 focus:outline-none"
-        >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-          Take me back to safety
-        </Link>
-      </div>
+      <footer className="px-4 py-6 sm:px-6">
+        <p className="mx-auto max-w-xl text-xs text-muted-foreground">© {new Date().getFullYear()} EDUsphere</p>
+      </footer>
     </div>
   );
 }

@@ -45,22 +45,55 @@ export async function GET() {
   }
 }
 
+/**
+ * Updates the signed-in user's own profile.
+ * Accepts `name` (any role) and/or `mode` ('principal' | 'teacher', principals only).
+ */
 export async function PATCH(req: Request) {
   try {
     const ctx = await requireSchoolAuth();
-    const body = await req.json();
-    const name = (body.name || '').trim();
+    const body = (await req.json().catch(() => ({}))) as { name?: unknown; mode?: unknown };
 
-    if (!name) {
+    const data: { name?: string; mode?: string } = {};
+
+    if (body.name !== undefined) {
+      const name = String(body.name ?? '').trim();
+      if (!name) {
+        return Response.json(
+          { success: false, error: { code: 'BAD_REQUEST', message: 'Name is required' } },
+          { status: 400 }
+        );
+      }
+      data.name = name;
+    }
+
+    if (body.mode !== undefined) {
+      const mode = String(body.mode ?? '');
+      if (mode !== 'principal' && mode !== 'teacher') {
+        return Response.json(
+          { success: false, error: { code: 'BAD_REQUEST', message: 'Mode must be principal or teacher' } },
+          { status: 400 }
+        );
+      }
+      if (ctx.role !== 'principal') {
+        return Response.json(
+          { success: false, error: { code: 'FORBIDDEN', message: 'Only principals can switch mode' } },
+          { status: 403 }
+        );
+      }
+      data.mode = mode;
+    }
+
+    if (Object.keys(data).length === 0) {
       return Response.json(
-        { success: false, error: { code: 'BAD_REQUEST', message: 'Name is required' } },
+        { success: false, error: { code: 'BAD_REQUEST', message: 'Nothing to update' } },
         { status: 400 }
       );
     }
 
     const updated = await prisma.user.update({
       where: { id: ctx.userId },
-      data: { name },
+      data,
       select: { id: true, name: true, email: true, role: true, mode: true, workspaceId: true },
     });
 
@@ -69,4 +102,3 @@ export async function PATCH(req: Request) {
     return mapAuthzError(err);
   }
 }
-

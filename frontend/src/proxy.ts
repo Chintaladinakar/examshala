@@ -1,3 +1,25 @@
+/**
+ * Edge middleware. This DOES run, on every matching request.
+ *
+ * `proxy.ts` exporting `proxy` is Next 16's convention for what used to be
+ * `middleware.ts` exporting `middleware` — which is easy to misread as a dead helper,
+ * since nothing in the codebase imports it. It is invoked by the framework, not by us:
+ * the dev server attributes time to it on every request (`GET /signin 200 in 274ms
+ * (compile: 135ms, proxy.ts: 14ms, render: 125ms)`). Do not delete it on the assumption
+ * that it is unused, and do not rename it to `middleware.ts` on this version.
+ *
+ * It is the first of two layers. This one matches path prefixes at the edge, using
+ * `getAllowedDashboardPaths` to decide which dashboards a role may reach. The second is
+ * the server-side check inside each route group's layout (`requireSchoolAuth`, the
+ * student layout's workspace redirect, the admin layout's role check), which sits next to
+ * the data and is what actually guarantees access control. `/api/*` is not matched here
+ * at all — every backend endpoint carries its own role guard.
+ *
+ * Because this file is live, `getAllowedDashboardPaths` is load-bearing: it used to list
+ * `/admin` for `principal`, so this middleware waved principals straight through to the
+ * platform admin area, and the admin route group was the one group with no layout check
+ * of its own to stop them. See the note on that function.
+ */
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { decodeJwtPayload, getDashboardPathForRole, getAllowedDashboardPaths } from '@/lib/auth';

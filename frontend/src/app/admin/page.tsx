@@ -1,288 +1,232 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { fetchJson } from '@/lib/api';
+import * as React from 'react';
+import Link from 'next/link';
+import { ChevronRight, Inbox, Mail, RotateCw } from 'lucide-react';
+import { MetadataPopover, prettyAction, prettyEntity, type AuditLog } from '@/components/admin/audit';
+import { isPlatformInvitation, type InviteRow } from '@/components/admin/invite-status';
+import { RelativeTime } from '@/components/app/relative-time';
+import { normalizeRole, normalizeStatus } from '@/components/admin/roles';
+import { PageHeader } from '@/components/app/page-header';
+import { Panel } from '@/components/app/panel';
+import { StatStrip } from '@/components/app/stat-strip';
+import { EmptyState, ErrorState, PageSkeleton } from '@/components/app/states';
+import { Button } from '@/components/ui/button';
+import { api } from '@/lib/api';
+import { formatNumber, formatPercent, pluralize } from '@/lib/format';
 
-interface User {
-  id: string;
-  role: string;
-  status: string;
-}
+type AdminUser = { id: string; role: string; status: string; isActive: boolean };
+type WorkspaceRow = { id: string; status: string };
+type WorkspaceRequest = { id: string; status: string };
 
-interface Workspace {
-  id: string;
-}
+export default function AdminOverviewPage() {
+  const [users, setUsers] = React.useState<AdminUser[]>([]);
+  const [workspaces, setWorkspaces] = React.useState<WorkspaceRow[]>([]);
+  const [requests, setRequests] = React.useState<WorkspaceRequest[]>([]);
+  const [invites, setInvites] = React.useState<InviteRow[]>([]);
+  const [logs, setLogs] = React.useState<AuditLog[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<unknown>(null);
 
-interface Log {
-  id: string;
-  userId: string;
-  userName: string;
-  userEmail: string;
-  action: string;
-  entity: string;
-  createdAt: string;
-  metadata?: any;
-}
-
-export default function AdminDashboard() {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  
-  // Dashboard stats state
-  const [stats, setStats] = useState({
-    totalUsers: 0,
-    activeUsers: 0,
-    totalWorkspaces: 0,
-    totalTeachers: 0,
-  });
-
-  const [recentLogs, setRecentLogs] = useState<Log[]>([]);
-
-  useEffect(() => {
-    const loadDashboardData = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        // Requests go through the authenticated same-origin proxy, which reads the
-        // HttpOnly session cookie server-side and forwards it to the backend.
-        const [usersRes, workspacesRes, logsRes] = await Promise.all([
-          fetchJson<{ success: boolean; data: User[] }>('/api/proxy/api/admin/users'),
-          fetchJson<{ success: boolean; data: Workspace[] }>('/api/proxy/api/admin/workspaces'),
-          fetchJson<{ success: boolean; data: Log[] }>('/api/proxy/api/admin/logs'),
-        ]);
-
-        const users = usersRes.data || [];
-        const workspaces = workspacesRes.data || [];
-        const logs = logsRes.data || [];
-
-        // Compute metrics
-        const totalUsers = users.length;
-        const activeUsers = users.filter(u => u.status === 'ACTIVE').length;
-        const totalWorkspaces = workspaces.length;
-        const totalTeachers = users.filter(u => u.role === 'TEACHER').length;
-
-        setStats({
-          totalUsers,
-          activeUsers,
-          totalWorkspaces,
-          totalTeachers,
-        });
-
-        setRecentLogs(logs.slice(0, 8)); // take first 8 logs
-
-      } catch (err: any) {
-        console.error('Failed to load dashboard data:', err);
-        setError(err.message || 'Failed to sync with administration database.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadDashboardData();
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      // The admin API has no count endpoints, so the figures below are derived
+      // from the same lists the other screens load.
+      const [userData, workspaceData, requestData, inviteData, logData] = await Promise.all([
+        api.get<AdminUser[]>('/api/proxy/api/admin/users'),
+        api.get<WorkspaceRow[]>('/api/admin/workspaces'),
+        api.get<WorkspaceRequest[]>('/api/admin/workspace-requests'),
+        // The same endpoint the Invitations screen reads, not the raw backend list:
+        // that one reports every unaccepted row as PENDING for ever, while the screen
+        // this tile links to calls anything older than seven days EXPIRED. Counting
+        // the raw list here promised invitations the screen then showed as expired.
+        api.get<InviteRow[]>('/api/admin/workspace-invitations'),
+        api.get<AuditLog[]>('/api/proxy/api/admin/logs'),
+      ]);
+      setUsers(Array.isArray(userData) ? userData : []);
+      setWorkspaces(Array.isArray(workspaceData) ? workspaceData : []);
+      setRequests(Array.isArray(requestData) ? requestData : []);
+      setInvites(Array.isArray(inviteData) ? inviteData : []);
+      setLogs(Array.isArray(logData) ? logData : []);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  const pendingRequests = requests.filter((r) => (r.status || '').toUpperCase() === 'PENDING').length;
+  // Platform invitations only: a PENDING_APPROVAL row is someone asking to join a
+  // workspace, which that workspace's principal decides, not an administrator.
+  const pendingInvites = invites.filter(
+    (i) => isPlatformInvitation(i) && (i.status || '').toUpperCase() === 'PENDING'
+  ).length;
+
+  const totalUsers = users.length;
+  const activeUsers = users.filter((u) => normalizeStatus(u.status, u.isActive) === 'ACTIVE').length;
+  const invitedUsers = users.filter((u) => normalizeStatus(u.status, u.isActive) === 'INVITED').length;
+  const teachers = users.filter((u) => normalizeRole(u.role) === 'teacher').length;
+  const principals = users.filter((u) => normalizeRole(u.role) === 'principal').length;
+  const suspendedWorkspaces = workspaces.filter((w) => (w.status || '').toUpperCase() === 'SUSPENDED').length;
 
   if (loading) {
     return (
-      <div className="space-y-8 animate-pulse">
-        <div>
-          <div className="h-8 bg-slate-200 rounded-lg w-48 mb-2"></div>
-          <div className="h-4 bg-slate-200 rounded-lg w-80"></div>
-        </div>
-
-        {/* Skeleton Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="bg-white p-6 rounded-2xl border border-slate-100 h-32 flex flex-col justify-between">
-              <div className="h-4 bg-slate-200 rounded-lg w-20"></div>
-              <div className="h-8 bg-slate-200 rounded-lg w-12"></div>
-            </div>
-          ))}
-        </div>
-
-        {/* Skeleton Logs */}
-        <div className="bg-white rounded-2xl border border-slate-100 p-6 h-96">
-          <div className="h-6 bg-slate-200 rounded-lg w-32 mb-6"></div>
-          <div className="space-y-4">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="flex gap-4 items-center">
-                <div className="w-10 h-10 rounded-full bg-slate-200"></div>
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-slate-200 rounded-lg w-1/3"></div>
-                  <div className="h-3 bg-slate-200 rounded-lg w-1/4"></div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <>
+        <PageHeader title="Overview" description="What is waiting on you, and how the platform is doing." />
+        <PageSkeleton />
+      </>
     );
   }
 
   if (error) {
     return (
-      <div className="bg-rose-50 border border-rose-100 rounded-2xl p-6 text-center max-w-xl mx-auto my-12">
-        <span className="text-4xl block mb-4">⚠️</span>
-        <h2 className="text-xl font-bold text-rose-900 mb-2">Sync Connection Failure</h2>
-        <p className="text-rose-700 text-sm mb-6">{error}</p>
-        <button
-          onClick={() => window.location.reload()}
-          className="px-6 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm transition-colors shadow-sm"
-        >
-          Retry Connection
-        </button>
-      </div>
+      <>
+        <PageHeader title="Overview" description="What is waiting on you, and how the platform is doing." />
+        <ErrorState error={error} title="The overview didn’t load" onRetry={() => void load()} />
+      </>
     );
   }
 
-  const statCards = [
+  const attention = [
     {
-      title: 'Total Platform Users',
-      value: stats.totalUsers,
-      color: 'text-teal-700',
-      bgColor: 'bg-teal-50',
-      icon: (
-        <svg className="w-6 h-6 text-teal-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-      ),
+      key: 'requests',
+      href: '/admin/workspace-requests',
+      icon: Inbox,
+      count: pendingRequests,
+      title: pendingRequests === 1 ? '1 workspace request to review' : `${formatNumber(pendingRequests)} workspace requests to review`,
+      description: 'An institution is waiting to be approved before it can start using EDUsphere.',
     },
     {
-      title: 'Active Users',
-      value: stats.activeUsers,
-      color: 'text-emerald-700',
-      bgColor: 'bg-emerald-50',
-      icon: (
-        <svg className="w-6 h-6 text-emerald-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      ),
+      key: 'invites',
+      href: '/admin/invites',
+      icon: Mail,
+      count: pendingInvites,
+      title: pendingInvites === 1 ? '1 invitation not accepted yet' : `${formatNumber(pendingInvites)} invitations not accepted yet`,
+      description: 'These people have an account but have not signed in.',
     },
-    {
-      title: 'Active Workspaces',
-      value: stats.totalWorkspaces,
-      color: 'text-teal-700',
-      bgColor: 'bg-teal-50',
-      icon: (
-        <svg className="w-6 h-6 text-teal-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-        </svg>
-      ),
-    },
-    {
-      title: 'Total Teachers',
-      value: stats.totalTeachers,
-      color: 'text-amber-700',
-      bgColor: 'bg-amber-50',
-      icon: (
-        <svg className="w-6 h-6 text-amber-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-        </svg>
-      ),
-    },
-  ];
+  ].filter((item) => item.count > 0);
+
+  const recentLogs = logs.slice(0, 8);
 
   return (
-    <div className="space-y-8">
-      {/* Header text */}
-      <div>
-        <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Overview Dashboard</h2>
-        <p className="text-slate-500 mt-1">Platform monitor, key statistics, and system event tracking logs.</p>
-      </div>
+    <>
+      <PageHeader
+        title="Overview"
+        description="What is waiting on you, and how the platform is doing."
+        actions={
+          <Button variant="outline" onClick={() => void load()}>
+            <RotateCw />
+            Refresh
+          </Button>
+        }
+      />
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statCards.map((card, i) => (
-          <div
-            key={i}
-            className="bg-white p-6 rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_rgba(0,0,0,0.01)] hover:shadow-md transition-shadow flex items-center justify-between"
-          >
-            <div className="space-y-1">
-              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">{card.title}</span>
-              <span className={`text-3xl font-extrabold text-slate-900`}>{card.value}</span>
-            </div>
-            <div className={`w-12 h-12 rounded-2xl ${card.bgColor} flex items-center justify-center`}>
-              {card.icon}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Recent Activity Logs */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_rgba(0,0,0,0.01)] p-6 md:p-8">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h3 className="text-lg font-bold text-slate-900">Recent Platform Operations</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Most recent administrative activities across tenants.</p>
-          </div>
-          <span className="text-xs font-semibold text-teal-700 bg-teal-50 px-3 py-1.5 rounded-lg border border-teal-100">
-            Live Stream
-          </span>
-        </div>
-
-        <div className="divide-y divide-slate-100">
-          {recentLogs.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 text-sm">
-              <span className="text-2xl block mb-2">📋</span>
-              No administrative operations found in database.
-            </div>
+      <div className="space-y-6">
+        <Panel title="Needs attention" flush={attention.length > 0}>
+          {attention.length === 0 ? (
+            <EmptyState
+              title="Nothing is waiting"
+              description="New workspace requests and unaccepted invitations appear here."
+            />
           ) : (
-            recentLogs.map((log) => {
-              const formattedDate = new Date(log.createdAt).toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-
-              // Nice badges for entity type
-              let entityBadgeColor = 'bg-slate-100 text-slate-700';
-              if (log.entity === 'USER') entityBadgeColor = 'bg-teal-50 text-teal-800 border border-teal-100';
-              if (log.entity === 'WORKSPACE') entityBadgeColor = 'bg-teal-50 text-teal-850 border border-teal-100';
-              if (log.entity === 'INVITE') entityBadgeColor = 'bg-amber-50 text-amber-800 border border-amber-100';
-
-              return (
-                <div key={log.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 first:pt-0 last:pb-0">
-                  <div className="flex items-start gap-4">
-                    {/* Event Avatar Icon */}
-                    <div className="w-10 h-10 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                      <span className="text-lg">
-                        {log.action === 'USER_CREATED' && '👤'}
-                        {log.action === 'WORKSPACE_CREATED' && '🏢'}
-                        {log.action === 'INVITE_SENT' && '✉️'}
-                        {log.action === 'ROLE_ASSIGNED' && '🔑'}
-                      </span>
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <div className="flex items-center flex-wrap gap-2">
-                        <span className="text-sm font-bold text-slate-800">{log.action}</span>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${entityBadgeColor}`}>
-                          {log.entity}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600">
-                        Triggered by <span className="font-medium text-slate-800">{log.userName || log.userEmail}</span> ({log.userEmail || 'System'})
-                      </p>
-                      
-                      {/* Meta snippet */}
-                      {log.metadata && typeof log.metadata === 'object' && Object.keys(log.metadata).length > 0 && (
-                        <div className="text-[10px] text-slate-400 font-mono bg-slate-50 border border-slate-100 px-2 py-1 rounded-md mt-1.5 inline-block">
-                          {JSON.stringify(log.metadata)}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <span className="text-xs text-slate-400 font-medium sm:text-right shrink-0">
-                    {formattedDate}
-                  </span>
-                </div>
-              );
-            })
+            <ul className="divide-y">
+              {attention.map((item) => (
+                <li key={item.key}>
+                  <Link
+                    href={item.href}
+                    className="flex items-center gap-4 px-4 py-3.5 outline-none transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 md:px-5"
+                  >
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md border">
+                      <item.icon className="size-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{item.title}</span>
+                      <span className="block truncate text-xs text-muted-foreground">{item.description}</span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
+        </Panel>
+
+        <StatStrip
+          stats={[
+            {
+              label: 'Users',
+              value: formatNumber(totalUsers),
+              hint: invitedUsers > 0 ? `${formatNumber(invitedUsers)} invited` : undefined,
+              href: '/admin/users',
+            },
+            {
+              label: 'Active users',
+              value: formatNumber(activeUsers),
+              hint: totalUsers > 0 ? `${formatPercent((activeUsers / totalUsers) * 100, 0)} of accounts` : undefined,
+              href: '/admin/users',
+            },
+            {
+              label: 'Workspaces',
+              value: formatNumber(workspaces.length),
+              hint: suspendedWorkspaces > 0 ? `${formatNumber(suspendedWorkspaces)} suspended` : 'All active',
+              trend: suspendedWorkspaces > 0 ? 'down' : 'flat',
+              href: '/admin/workspaces',
+            },
+            {
+              label: 'Teachers',
+              value: formatNumber(teachers),
+              hint: `${pluralize(principals, 'principal')}`,
+              href: '/admin/users',
+            },
+          ]}
+        />
+
+        <Panel
+          title="Recent activity"
+          description="The last platform events recorded in the audit log."
+          action={
+            <Button variant="ghost" size="sm" asChild>
+              <Link href="/admin/logs">View all</Link>
+            </Button>
+          }
+          flush={recentLogs.length > 0}
+        >
+          {recentLogs.length === 0 ? (
+            <EmptyState
+              title="No activity yet"
+              description="Approving a workspace, inviting someone or changing an account writes an entry here."
+            />
+          ) : (
+            <ul className="divide-y">
+              {recentLogs.map((log) => (
+                <li key={log.id} className="flex items-start gap-4 px-4 py-3 md:px-5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{prettyAction(log.action)}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {log.userName || 'System'} · {prettyEntity(log.entity)}
+                      {log.entityId ? <span className="font-mono"> {log.entityId}</span> : null}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <span className="hidden sm:block">
+                      <MetadataPopover metadata={log.metadata} label="Details" />
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      <RelativeTime value={log.createdAt} />
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
       </div>
-    </div>
+    </>
   );
 }

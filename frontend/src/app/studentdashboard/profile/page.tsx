@@ -1,13 +1,32 @@
-import React from 'react';
+import { Suspense } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import ProfileTabsController from '@/components/student/ProfileTabsController';
-import FullPageErrorState from '@/components/ui/FullPageErrorState';
-import { logDeveloperError } from '@/lib/error-handler';
-import { getStudentProfile, getStudentParents } from '@/lib/student/data';
+import { PageHeader } from '@/components/app/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
+import { toErrorInfo } from '@/components/student/error-info';
+import { StudentErrorView } from '@/components/student/error-view';
+import ProfileTabsController, { type StudentParentLink } from '@/components/student/ProfileTabsController';
+import { getStudentParents, getStudentProfile } from '@/lib/student/data';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+async function Profile({ token, workspaceId }: { token: string; workspaceId?: string }) {
+  let profile: Awaited<ReturnType<typeof getStudentProfile>> | null = null;
+  let parents: StudentParentLink[] = [];
+  let failure: unknown = null;
+  // The profile is required; a failing parents call must not take the page down.
+  const [profileResult, parentsResult] = await Promise.allSettled([
+    getStudentProfile(token, workspaceId),
+    getStudentParents(token),
+  ]);
+  if (profileResult.status === 'fulfilled') profile = profileResult.value;
+  else failure = profileResult.reason;
+  if (parentsResult.status === 'fulfilled') parents = (parentsResult.value as StudentParentLink[]) ?? [];
+
+  if (!profile) return <StudentErrorView {...toErrorInfo(failure)} title="Your profile didn’t load" />;
+  return <ProfileTabsController initialProfile={profile} initialParents={parents} />;
+}
 
 export default async function StudentProfilePage() {
   const cookieStore = await cookies();
@@ -16,49 +35,30 @@ export default async function StudentProfilePage() {
 
   if (!token) redirect('/signin');
 
-  let profile: unknown = null;
-  let parents: unknown[] = [];
-
-  let authFailed = false;
-
-  try {
-    const [prof, parentLinks] = await Promise.all([
-      getStudentProfile(token, workspaceId),
-      getStudentParents(token),
-    ]);
-    profile = prof ?? null;
-    parents = Array.isArray(parentLinks) ? parentLinks : [];
-  } catch (error: unknown) {
-    const errRec = (error && typeof error === 'object') ? (error as Record<string, unknown>) : null;
-    let status: number | undefined;
-    if (typeof errRec?.status === 'number') status = errRec.status;
-    const response = errRec?.response;
-    if (!status && response && typeof response === 'object') {
-      const rs = (response as Record<string, unknown>).status;
-      if (typeof rs === 'number') status = rs;
-    }
-    if (status === 401 || status === 403) authFailed = true;
-    logDeveloperError(error, { action: 'load', feature: 'studentprofile' });
-    return (
-      <div className="max-w-5xl mx-auto">
-        <FullPageErrorState error={error} action="load" title="Error" onRetryHref="/studentdashboard/profile" />
-      </div>
-    );
-  }
-
-  if (authFailed) {
-    redirect('/signin');
-  }
-
-  if (!profile) {
-    return <div className="text-center p-8 text-slate-500">Profile data is empty.</div>;
-  }
-
   return (
-    <div className="max-w-5xl mx-auto">
-      <h1 className="text-3xl font-bold text-slate-900 mb-8">Your Profile</h1>
-      {/* We pass the initial secured data to a Client Component to handle tab switching and forms */}
-      <ProfileTabsController initialProfile={profile} initialParents={parents} />
-    </div>
+    <>
+      <PageHeader title="Profile" description="Your details at this school, and who can follow your progress." />
+      <Suspense
+        fallback={
+          <div className="space-y-6">
+            <Skeleton className="h-8 w-48" />
+            <div className="flex gap-5 rounded-xl border bg-card p-4 md:p-5">
+              <Skeleton className="size-20 rounded-xl" />
+              <div className="flex-1 space-y-3">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-3.5 w-64 max-w-full" />
+                <Skeleton className="h-8 w-32" />
+              </div>
+            </div>
+            <div className="space-y-3 rounded-xl border bg-card p-4 md:p-5">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+          </div>
+        }
+      >
+        <Profile token={token} workspaceId={workspaceId} />
+      </Suspense>
+    </>
   );
 }

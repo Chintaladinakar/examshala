@@ -185,8 +185,21 @@ export const getScopedStudents = async (req: AuthRequest, res: Response): Promis
     });
     const classIds = classes.map((c) => c.id);
 
+    // The classes above are bound to this workspace, but that is not enough on its own:
+    // membership is a join row, so a `ClassStudent` pointing at a user from another
+    // workspace would hand their name and email to this roster. The student has to be
+    // in this workspace, and actually be a student, in their own right — the same bound
+    // the reports directory applies. Verified by enrolling a user from the other
+    // workspace into a class here and confirming they do not come back.
     const classStudents = await prisma.classStudent.findMany({
-      where: { classId: { in: classIds } },
+      where: {
+        classId: { in: classIds },
+        Student: {
+          workspaceId: user.workspaceId,
+          role: { equals: 'student', mode: 'insensitive' },
+          deletedAt: null,
+        },
+      },
       select: {
         studentId: true,
         Class: { select: { id: true, name: true } },
@@ -951,8 +964,10 @@ export const getAnnouncements = async (req: AuthRequest, res: Response): Promise
       return;
     }
 
+    // `isRead` marks an announcement archived by its author; archived notices
+    // should stop appearing for everyone, not just in the principal's list.
     const announcements = await prisma.notification.findMany({
-      where: { workspaceId: user.workspaceId, type: 'announcement' },
+      where: { workspaceId: user.workspaceId, type: 'announcement', isRead: false },
       select: { id: true, title: true, message: true, actionUrl: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
     });
@@ -1018,18 +1033,24 @@ export const createAssignment = async (req: AuthRequest, res: Response): Promise
       return;
     }
 
-    // Role checks:
-    if (user.role.toLowerCase() === 'principal') {
+    // Setting work is a teaching act, so it follows the mode rather than the
+    // role: a principal who has switched to teaching can set work for a class
+    // they teach, and the class-membership check below still applies to them.
+    // A principal in principal mode is refused, as before.
+    const role = user.role.toLowerCase();
+    const isTeacher = role === 'teacher' || role === 'tutor';
+    const isPrincipalTeaching = role === 'principal' && user.mode === 'teacher';
+
+    if (role === 'principal' && !isPrincipalTeaching) {
       res.status(403).json({
         success: false,
         code: 'PRINCIPAL_BLOCKED',
-        message: 'Assignment creation is blocked for Principals.',
+        message: 'Switch to teaching mode to set work for a class you teach.',
       });
       return;
     }
 
-    const isTeacher = user.role.toLowerCase() === 'teacher';
-    if (!isTeacher) {
+    if (!isTeacher && !isPrincipalTeaching) {
       res.status(403).json({ success: false, code: 'ACCESS_DENIED', message: 'Only teachers can create assignments.' });
       return;
     }
@@ -1330,9 +1351,28 @@ export const getAssignmentSubmissions = async (req: AuthRequest, res: Response):
       }),
       prisma.assignmentSubmission.findMany({
         where: { assignmentId },
-        include: { Student: { select: { id: true, name: true, email: true } } },
+        include: {
+          Student: { select: { id: true, name: true, email: true } },
+          // Points already awarded per criterion. Without these the grading
+          // sheet could write a rubric score but never show the existing one,
+          // so reopening a graded submission looked unmarked.
+          rubricScores: true,
+        },
       }),
     ]);
+
+    // `uploadedFiles` holds `UploadedFile` ids, so the grading sheet would otherwise show
+    // a column of UUIDs with no way to tell a photo of a worksheet from a PDF. Resolved
+    // once for the whole roster, scoped to this workspace; an id with no matching file is
+    // left out rather than offered as a link that cannot open.
+    const attachmentIds = [...new Set(submissions.flatMap((s) => s.uploadedFiles))];
+    const attachmentFiles = attachmentIds.length
+      ? await prisma.uploadedFile.findMany({
+          where: { id: { in: attachmentIds }, workspaceId: user.workspaceId },
+          select: { id: true, originalName: true, mimeType: true, sizeBytes: true },
+        })
+      : [];
+    const fileById = new Map(attachmentFiles.map((f) => [f.id, f]));
 
     const bySubmission = new Map(submissions.map((s) => [s.studentId, s]));
     const now = new Date();
@@ -1344,12 +1384,32 @@ export const getAssignmentSubmissions = async (req: AuthRequest, res: Response):
           studentId: r.Student!.id,
           name: r.Student!.name,
           email: r.Student!.email,
-          submission: sub || null,
+          submission: sub
+            ? {
+                ...sub,
+                attachments: sub.uploadedFiles
+                  .filter((id) => fileById.has(id))
+                  .map((id) => {
+                    const f = fileById.get(id)!;
+                    return { id: f.id, name: f.originalName, mimeType: f.mimeType, sizeBytes: f.sizeBytes };
+                  }),
+              }
+            : null,
           isMissing: !sub && assignment!.dueDate < now,
         };
       });
 
-    res.status(200).json({ success: true, data: { assignment, submissions: rows } });
+    // Carry the class with the assignment: a deep link straight to the grading
+    // roster otherwise arrives with no class name to show.
+    const assignmentClass = await prisma.class.findUnique({
+      where: { id: assignment!.classId },
+      select: { id: true, name: true },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: { assignment: { ...assignment, Class: assignmentClass }, submissions: rows },
+    });
   } catch (error: any) {
     res.status(500).json({ success: false, code: 'SERVER_ERROR', message: error.message || 'Internal server error' });
   }

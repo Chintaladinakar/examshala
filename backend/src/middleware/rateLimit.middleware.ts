@@ -1,4 +1,5 @@
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import type { Request } from 'express';
 import { RedisStore } from 'rate-limit-redis';
 import { redis } from '../lib/redis';
 
@@ -18,11 +19,30 @@ function redisStore(prefix: string) {
   });
 }
 
-// Applies to signin/signup: tolerant enough for legitimate retries, tight enough
-// to blunt credential-stuffing / brute-force attempts against these unauthenticated endpoints.
+/**
+ * Builds the counter key from the caller's IP *and* the email being tried.
+ *
+ * Keying on IP alone is wrong for this product: a school is typically one
+ * public address, so a class signing in together shares a single bucket and
+ * locks the rest of the campus out — on exam day, in the minutes that matter
+ * most. Including the email means one account under attack is throttled
+ * without taking its neighbours down, while a single IP cycling through many
+ * accounts is still bounded by the per-IP ceiling below.
+ */
+function authKey(req: Request): string {
+  const ip = ipKeyGenerator(req.ip ?? '');
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  return email ? `${ip}:${email}` : ip;
+}
+
+// Applies to signin/signup. Only failures count: credential stuffing is almost
+// entirely failed attempts, so skipping successes keeps the protection while
+// letting a room full of legitimate students sign in one after another.
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
+  skipSuccessfulRequests: true,
+  keyGenerator: authKey,
   standardHeaders: true,
   legacyHeaders: false,
   store: redisStore('rl:auth:'),
@@ -33,11 +53,30 @@ export const authRateLimiter = rateLimit({
   },
 });
 
-// Applies to OTP request endpoints, which each trigger an outbound email —
-// stricter than the general auth limiter to prevent mail-bombing an inbox.
+// A second, looser ceiling on failures from one address, so a single attacker
+// cannot work through a list of accounts unbounded just by varying the email.
+export const authIpRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  store: redisStore('rl:authip:'),
+  message: {
+    success: false,
+    code: 'TOO_MANY_REQUESTS',
+    message: 'Too many attempts from this network. Please try again later.',
+  },
+});
+
+// Applies to OTP request endpoints, which each trigger an outbound email.
+// The thing being protected is an inbox, so the counter is keyed by the
+// address being mailed rather than by the caller's IP; keyed by IP, five
+// signups from one school exhausted the limit for everyone behind it.
 export const otpRequestRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
+  keyGenerator: authKey,
   standardHeaders: true,
   legacyHeaders: false,
   store: redisStore('rl:otp:'),

@@ -1,76 +1,80 @@
-import type { Metadata } from "next";
-import "./globals.css";
-import { ToastProvider } from "@/components/ui/ToastProvider";
-import { UserProvider } from "@/context/UserContext";
+import type { Metadata, Viewport } from 'next';
+import { Geist, Geist_Mono } from 'next/font/google';
+import './globals.css';
+import { cn } from '@/lib/utils';
+import { ThemeProvider } from '@/components/theme-provider';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { Toaster } from '@/components/ui/sonner';
+import { UserProvider } from '@/context/UserContext';
+
+const geistSans = Geist({
+  subsets: ['latin'],
+  variable: '--font-geist-sans',
+  display: 'swap',
+});
+
+const geistMono = Geist_Mono({
+  subsets: ['latin'],
+  variable: '--font-geist-mono',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
-  // ── Core ──────────────────────────────────────────────────────────────────
   title: {
-    default: "EDUsphere — Secure Online Examination Platform",
-    template: "%s | EDUsphere",
+    default: 'EDUsphere — Online examinations for institutions',
+    template: '%s · EDUsphere',
   },
   description:
-    "EDUsphere is a cloud-native virtual assessment platform for schools and institutions. Conduct proctored exams, manage assignments, and track student performance — all in one place.",
-
-  // ── Discoverability ────────────────────────────────────────────────────────
+    'EDUsphere runs the whole assessment loop for schools and institutes: question banks, timed online exams, autosaving attempts, grading, results and analytics, alongside attendance, timetables, materials and messaging.',
   keywords: [
-    "online examination",
-    "virtual proctoring",
-    "school assessment platform",
-    "e-learning",
-    "exam management",
-    "student performance analytics",
-    "LMS integration",
-    "EDUsphere",
+    'online examination',
+    'school assessment platform',
+    'exam management',
+    'student results',
+    'attendance',
+    'timetable',
+    'EDUsphere',
   ],
-  authors: [{ name: "EDUsphere Team" }],
-  creator: "EDUsphere",
-  publisher: "EDUsphere",
-
-  // ── Canonical & Robots ─────────────────────────────────────────────────────
-  metadataBase: new URL("https://examshala.vercel.app"),
-  alternates: { canonical: "/" },
+  authors: [{ name: 'EDUsphere' }],
+  creator: 'EDUsphere',
+  publisher: 'EDUsphere',
+  metadataBase: new URL('https://examshala.vercel.app'),
+  alternates: { canonical: '/' },
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
   },
-
-  // ── OpenGraph (Facebook, LinkedIn, WhatsApp, Slack, etc.) ─────────────────
   openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: "https://examshala.vercel.app",
-    siteName: "EDUsphere",
-    title: "EDUsphere — Secure Online Examination Platform",
+    type: 'website',
+    locale: 'en_IN',
+    url: 'https://examshala.vercel.app',
+    siteName: 'EDUsphere',
+    title: 'EDUsphere — Online examinations for institutions',
     description:
-      "Conduct proctored exams at scale. EDUsphere brings browser-lock technology, real-time webcam monitoring, and instant analytics to any institution.",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "EDUsphere — Secure Online Examination Platform",
-      },
-    ],
+      'Question banks, timed exams, autosaving attempts, grading, results and the daily operations of a school, in one workspace.',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'EDUsphere' }],
   },
-
-  // ── Twitter / X Card ──────────────────────────────────────────────────────
   twitter: {
-    card: "summary_large_image",
-    title: "EDUsphere — Secure Online Examination Platform",
+    card: 'summary_large_image',
+    title: 'EDUsphere — Online examinations for institutions',
     description:
-      "Proctored exams, live monitoring, and student analytics — all free while credits last.",
-    images: ["/og-image.png"],
-    creator: "@EDUsphere",
+      'Question banks, timed exams, autosaving attempts, grading, results and the daily operations of a school, in one workspace.',
+    images: ['/og-image.png'],
   },
-
-  // ── Icons ─────────────────────────────────────────────────────────────────
   icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon-16x16.png",
-    apple: "/apple-touch-icon.png",
+    icon: '/favicon.ico',
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#0a0a0a' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+  ],
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({
@@ -79,11 +83,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="antialiased">
-        <UserProvider>
-          <ToastProvider>{children}</ToastProvider>
-        </UserProvider>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={cn('font-sans', geistSans.variable, geistMono.variable)}
+    >
+      <body className="min-h-dvh antialiased">
+        <ThemeProvider>
+          <TooltipProvider delayDuration={200}>
+            <UserProvider>{children}</UserProvider>
+          </TooltipProvider>
+          <Toaster position="bottom-right" closeButton richColors={false} />
+        </ThemeProvider>
       </body>
     </html>
   );

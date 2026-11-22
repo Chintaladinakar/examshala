@@ -190,6 +190,17 @@ exports.Prisma.StudentWorkspaceProfileScalarFieldEnum = {
   metadata: 'metadata'
 };
 
+exports.Prisma.TeacherWorkspaceProfileScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  workspaceId: 'workspaceId',
+  phone: 'phone',
+  qualification: 'qualification',
+  experienceYears: 'experienceYears',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.ExamScalarFieldEnum = {
   id: 'id',
   workspaceId: 'workspaceId',
@@ -677,6 +688,7 @@ exports.Prisma.ModelName = {
   Workspace: 'Workspace',
   WorkspaceMembership: 'WorkspaceMembership',
   StudentWorkspaceProfile: 'StudentWorkspaceProfile',
+  TeacherWorkspaceProfile: 'TeacherWorkspaceProfile',
   Exam: 'Exam',
   ExamQuestion: 'ExamQuestion',
   ExamAttempt: 'ExamAttempt',

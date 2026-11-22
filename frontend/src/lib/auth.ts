@@ -51,7 +51,6 @@ export function getAllowedDashboardPaths(role: string): string[] {
   // Shared school routes accessible to principals and teachers
   const sharedSchoolRoutes = [
     '/students',
-    '/teachers',
     '/classes',
     '/attendance',
     '/logs',
@@ -66,8 +65,12 @@ export function getAllowedDashboardPaths(role: string): string[] {
     case 'tutor':
       return ['/tutordashboard'];
     case 'principal':
-      // Principals can access both dashboards + shared routes + admin routes
-      return ['/principledashboard', '/tutordashboard', '/admin', ...sharedSchoolRoutes];
+      // Both dashboards, because a principal switches into teaching mode, plus the
+      // shared school routes. NOT `/admin`: that is the platform admin area, which spans
+      // every workspace, and a principal runs one school. This list used to include it,
+      // which is why a principal could open all seven admin pages — the admin route group
+      // was the only one without its own server-side check to catch it.
+      return ['/principledashboard', '/tutordashboard', ...sharedSchoolRoutes];
     case 'teacher':
       return ['/tutordashboard', ...sharedSchoolRoutes];
     case 'parent':

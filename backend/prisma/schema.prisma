@@ -30,6 +30,7 @@ model User {
   studentLinks    ParentStudentLink[]       @relation("StudentRelation")
   parentLinks     ParentStudentLink[]       @relation("ParentRelation")
   studentProfiles StudentWorkspaceProfile[]
+  teacherProfiles TeacherWorkspaceProfile[]
 
   // School SaaS SaaS Relations
   classTeachers         ClassTeacher[]
@@ -104,6 +105,7 @@ model Workspace {
 
   memberships     WorkspaceMembership[]
   studentProfiles StudentWorkspaceProfile[]
+  teacherProfiles TeacherWorkspaceProfile[]
   assignments     AssessmentAssignment[]
   notifications   Notification[]
   classes         Class[]
@@ -143,6 +145,27 @@ model StudentWorkspaceProfile {
   Workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@unique([userId, workspaceId])
+}
+
+// A teacher's professional details, recorded by the principal of one workspace.
+// Workspace-scoped like StudentWorkspaceProfile: the same person can teach at
+// several institutions, and each keeps its own contact number and its own record
+// of their qualification and experience.
+model TeacherWorkspaceProfile {
+  id              String   @id @default(uuid())
+  userId          String
+  workspaceId     String
+  phone           String?
+  qualification   String?
+  experienceYears Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  User      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  Workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workspaceId])
+  @@index([workspaceId])
 }
 
 model Exam {

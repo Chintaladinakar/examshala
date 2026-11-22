@@ -91,8 +91,9 @@ export const getTutorDashboard = async (req: AuthRequest, res: Response): Promis
     const pendingGradingCount = pendingExamsCount + pendingAssignmentsCount;
 
     // Announcements bulletin (stored as Notification with type='announcement')
+    // Archived announcements (isRead set by their author) drop off the board.
     const announcements = await prisma.notification.findMany({
-      where: { workspaceId: user.workspaceId, type: 'announcement' },
+      where: { workspaceId: user.workspaceId, type: 'announcement', isRead: false },
       select: { id: true, title: true, message: true, actionUrl: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
       take: 5,
@@ -180,13 +181,42 @@ export const getTutorDashboard = async (req: AuthRequest, res: Response): Promis
       take: 8,
     });
 
+    // Every action type written anywhere in either app needs an entry here;
+    // anything missing falls through to the raw snake_case string and reaches
+    // the reader as "teacher_status_updated".
     const ACTION_LABELS: Record<string, string> = {
-      attendance_marked: 'Attendance registry marked',
-      attendance_updated: 'Attendance registry modified',
-      assignment_created: 'New classroom assignment created',
-      feedback_added: 'Assignment evaluation feedback uploaded',
-      student_created: 'New student profile created',
-      class_created: 'New workspace classroom registered',
+      attendance_marked: 'Attendance marked',
+      attendance_updated: 'Attendance updated',
+      assignment_created: 'Assignment created',
+      feedback_added: 'Assignment feedback added',
+      class_created: 'Class created',
+      class_deleted: 'Class deleted',
+      class_assignments_updated: 'Class assignments updated',
+      student_created: 'Student added',
+      student_profile_updated: 'Student profile updated',
+      student_class_assigned: 'Student assigned to a class',
+      student_transferred: 'Student transferred',
+      teacher_created: 'Teacher added',
+      teacher_profile_updated: 'Teacher profile updated',
+      teacher_status_updated: 'Teacher status changed',
+      teacher_classes_updated: 'Teacher class assignments updated',
+      department_created: 'Department created',
+      department_updated: 'Department updated',
+      department_deleted: 'Department deleted',
+      subject_created: 'Subject created',
+      subject_updated: 'Subject updated',
+      subject_deleted: 'Subject deleted',
+      material_uploaded: 'Study material uploaded',
+      announcement_created: 'Announcement created',
+      announcement_published: 'Announcement published',
+      submission_reviewed: 'Submission reviewed',
+      join_request_submitted: 'Admission request submitted',
+      join_request_approved: 'Admission request approved',
+      join_request_rejected: 'Admission request rejected',
+      workspace_updated: 'Workspace settings updated',
+      workspace_request_submitted: 'Workspace requested',
+      workspace_approved: 'Workspace approved',
+      workspace_rejected: 'Workspace rejected',
     };
     const recentActivityFeed = logs.map((l) => ({
       id: l.id,

@@ -1,11 +1,28 @@
-import React from 'react';
+import { Suspense } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { PageHeader } from '@/components/app/page-header';
+import { Skeleton } from '@/components/ui/skeleton';
+import { toErrorInfo } from '@/components/student/error-info';
+import { StudentErrorView } from '@/components/student/error-view';
 import SettingsController from '@/components/student/SettingsController';
-import { getStudentProfile, getStudentSettings } from '@/lib/student/data';
+import { getStudentSettings } from '@/lib/student/data';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+async function Settings({ token, workspaceId }: { token: string; workspaceId?: string }) {
+  let settings: Awaited<ReturnType<typeof getStudentSettings>> | null = null;
+  let failure: unknown = null;
+  try {
+    settings = await getStudentSettings(token, workspaceId);
+  } catch (err) {
+    failure = err;
+  }
+
+  if (!settings) return <StudentErrorView {...toErrorInfo(failure)} title="Settings didn’t load" />;
+  return <SettingsController initialSettings={settings} />;
+}
 
 export default async function StudentSettingsPage() {
   const cookieStore = await cookies();
@@ -14,28 +31,23 @@ export default async function StudentSettingsPage() {
 
   if (!token) redirect('/signin');
 
-  let profile = null;
-  let settings = null;
-
-  try {
-    const [prof, setts] = await Promise.all([
-      getStudentProfile(token, workspaceId),
-      getStudentSettings(token, workspaceId)
-    ]);
-    profile = prof;
-    settings = setts;
-  } catch (error) {
-    console.error('Failed to load settings data:', error);
-  }
-
-  if (!profile || !settings) {
-    return <div className="text-center p-8 text-slate-500">Failed to load configuration.</div>;
-  }
-
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Account Settings</h1>
-      <SettingsController initialProfile={profile} initialSettings={settings} />
-    </div>
+    <>
+      <PageHeader title="Settings" description="How EDUsphere looks, what it tells you about, and your password." />
+      <Suspense
+        fallback={
+          <div className="space-y-6">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="space-y-3 rounded-xl border bg-card p-4 md:p-5">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-8 w-full max-w-md" />
+              </div>
+            ))}
+          </div>
+        }
+      >
+        <Settings token={token} workspaceId={workspaceId} />
+      </Suspense>
+    </>
   );
 }

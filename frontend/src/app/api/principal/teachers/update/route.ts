@@ -9,6 +9,9 @@ export async function PATCH(req: NextRequest) {
     isActive?: boolean;
     name?: string;
     email?: string;
+    phone?: string;
+    qualification?: string;
+    experienceYears?: number | null;
     subjectIds?: string[];
     classIds?: string[];
   };

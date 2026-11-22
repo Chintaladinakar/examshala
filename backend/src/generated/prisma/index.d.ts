@@ -44,6 +44,11 @@ export type WorkspaceMembership = $Result.DefaultSelection<Prisma.$WorkspaceMemb
  */
 export type StudentWorkspaceProfile = $Result.DefaultSelection<Prisma.$StudentWorkspaceProfilePayload>
 /**
+ * Model TeacherWorkspaceProfile
+ * 
+ */
+export type TeacherWorkspaceProfile = $Result.DefaultSelection<Prisma.$TeacherWorkspaceProfilePayload>
+/**
  * Model Exam
  * 
  */
@@ -424,6 +429,16 @@ export class PrismaClient<
     * ```
     */
   get studentWorkspaceProfile(): Prisma.StudentWorkspaceProfileDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.teacherWorkspaceProfile`: Exposes CRUD operations for the **TeacherWorkspaceProfile** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more TeacherWorkspaceProfiles
+    * const teacherWorkspaceProfiles = await prisma.teacherWorkspaceProfile.findMany()
+    * ```
+    */
+  get teacherWorkspaceProfile(): Prisma.TeacherWorkspaceProfileDelegate<ExtArgs, ClientOptions>;
 
   /**
    * `prisma.exam`: Exposes CRUD operations for the **Exam** model.
@@ -1264,6 +1279,7 @@ export namespace Prisma {
     Workspace: 'Workspace',
     WorkspaceMembership: 'WorkspaceMembership',
     StudentWorkspaceProfile: 'StudentWorkspaceProfile',
+    TeacherWorkspaceProfile: 'TeacherWorkspaceProfile',
     Exam: 'Exam',
     ExamQuestion: 'ExamQuestion',
     ExamAttempt: 'ExamAttempt',
@@ -1319,7 +1335,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "refreshToken" | "oTP" | "workspace" | "workspaceMembership" | "studentWorkspaceProfile" | "exam" | "examQuestion" | "examAttempt" | "examAnswer" | "test" | "assessmentAssignment" | "student" | "assessment" | "assessmentAttempt" | "assessmentResult" | "conversation" | "conversationParticipant" | "message" | "notification" | "calendarEvent" | "parentStudentLink" | "auditLog" | "invite" | "log" | "class" | "department" | "subject" | "teacherSubject" | "classTeacher" | "classStudent" | "attendance" | "assignment" | "rubric" | "rubricCriterion" | "rubricScore" | "assignmentFeedback" | "assignmentSubmission" | "question" | "material" | "uploadedFile" | "schoolLog" | "leaveRequest" | "platformSettings" | "result" | "timetableSlot"
+      modelProps: "user" | "refreshToken" | "oTP" | "workspace" | "workspaceMembership" | "studentWorkspaceProfile" | "teacherWorkspaceProfile" | "exam" | "examQuestion" | "examAttempt" | "examAnswer" | "test" | "assessmentAssignment" | "student" | "assessment" | "assessmentAttempt" | "assessmentResult" | "conversation" | "conversationParticipant" | "message" | "notification" | "calendarEvent" | "parentStudentLink" | "auditLog" | "invite" | "log" | "class" | "department" | "subject" | "teacherSubject" | "classTeacher" | "classStudent" | "attendance" | "assignment" | "rubric" | "rubricCriterion" | "rubricScore" | "assignmentFeedback" | "assignmentSubmission" | "question" | "material" | "uploadedFile" | "schoolLog" | "leaveRequest" | "platformSettings" | "result" | "timetableSlot"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1764,6 +1780,80 @@ export namespace Prisma {
           count: {
             args: Prisma.StudentWorkspaceProfileCountArgs<ExtArgs>
             result: $Utils.Optional<StudentWorkspaceProfileCountAggregateOutputType> | number
+          }
+        }
+      }
+      TeacherWorkspaceProfile: {
+        payload: Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>
+        fields: Prisma.TeacherWorkspaceProfileFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.TeacherWorkspaceProfileFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.TeacherWorkspaceProfileFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload>
+          }
+          findFirst: {
+            args: Prisma.TeacherWorkspaceProfileFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.TeacherWorkspaceProfileFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload>
+          }
+          findMany: {
+            args: Prisma.TeacherWorkspaceProfileFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload>[]
+          }
+          create: {
+            args: Prisma.TeacherWorkspaceProfileCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload>
+          }
+          createMany: {
+            args: Prisma.TeacherWorkspaceProfileCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.TeacherWorkspaceProfileCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload>[]
+          }
+          delete: {
+            args: Prisma.TeacherWorkspaceProfileDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload>
+          }
+          update: {
+            args: Prisma.TeacherWorkspaceProfileUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload>
+          }
+          deleteMany: {
+            args: Prisma.TeacherWorkspaceProfileDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.TeacherWorkspaceProfileUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.TeacherWorkspaceProfileUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload>[]
+          }
+          upsert: {
+            args: Prisma.TeacherWorkspaceProfileUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$TeacherWorkspaceProfilePayload>
+          }
+          aggregate: {
+            args: Prisma.TeacherWorkspaceProfileAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateTeacherWorkspaceProfile>
+          }
+          groupBy: {
+            args: Prisma.TeacherWorkspaceProfileGroupByArgs<ExtArgs>
+            result: $Utils.Optional<TeacherWorkspaceProfileGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.TeacherWorkspaceProfileCountArgs<ExtArgs>
+            result: $Utils.Optional<TeacherWorkspaceProfileCountAggregateOutputType> | number
           }
         }
       }
@@ -4841,6 +4931,7 @@ export namespace Prisma {
     workspace?: WorkspaceOmit
     workspaceMembership?: WorkspaceMembershipOmit
     studentWorkspaceProfile?: StudentWorkspaceProfileOmit
+    teacherWorkspaceProfile?: TeacherWorkspaceProfileOmit
     exam?: ExamOmit
     examQuestion?: ExamQuestionOmit
     examAttempt?: ExamAttemptOmit
@@ -4966,6 +5057,7 @@ export namespace Prisma {
     studentLinks: number
     parentLinks: number
     studentProfiles: number
+    teacherProfiles: number
     classTeachers: number
     classStudents: number
     attendances: number
@@ -4999,6 +5091,7 @@ export namespace Prisma {
     studentLinks?: boolean | UserCountOutputTypeCountStudentLinksArgs
     parentLinks?: boolean | UserCountOutputTypeCountParentLinksArgs
     studentProfiles?: boolean | UserCountOutputTypeCountStudentProfilesArgs
+    teacherProfiles?: boolean | UserCountOutputTypeCountTeacherProfilesArgs
     classTeachers?: boolean | UserCountOutputTypeCountClassTeachersArgs
     classStudents?: boolean | UserCountOutputTypeCountClassStudentsArgs
     attendances?: boolean | UserCountOutputTypeCountAttendancesArgs
@@ -5070,6 +5163,13 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountStudentProfilesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: StudentWorkspaceProfileWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountTeacherProfilesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: TeacherWorkspaceProfileWhereInput
   }
 
   /**
@@ -5255,6 +5355,7 @@ export namespace Prisma {
   export type WorkspaceCountOutputType = {
     memberships: number
     studentProfiles: number
+    teacherProfiles: number
     assignments: number
     notifications: number
     classes: number
@@ -5274,6 +5375,7 @@ export namespace Prisma {
   export type WorkspaceCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     memberships?: boolean | WorkspaceCountOutputTypeCountMembershipsArgs
     studentProfiles?: boolean | WorkspaceCountOutputTypeCountStudentProfilesArgs
+    teacherProfiles?: boolean | WorkspaceCountOutputTypeCountTeacherProfilesArgs
     assignments?: boolean | WorkspaceCountOutputTypeCountAssignmentsArgs
     notifications?: boolean | WorkspaceCountOutputTypeCountNotificationsArgs
     classes?: boolean | WorkspaceCountOutputTypeCountClassesArgs
@@ -5313,6 +5415,13 @@ export namespace Prisma {
    */
   export type WorkspaceCountOutputTypeCountStudentProfilesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: StudentWorkspaceProfileWhereInput
+  }
+
+  /**
+   * WorkspaceCountOutputType without action
+   */
+  export type WorkspaceCountOutputTypeCountTeacherProfilesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: TeacherWorkspaceProfileWhereInput
   }
 
   /**
@@ -6229,6 +6338,7 @@ export namespace Prisma {
     studentLinks?: boolean | User$studentLinksArgs<ExtArgs>
     parentLinks?: boolean | User$parentLinksArgs<ExtArgs>
     studentProfiles?: boolean | User$studentProfilesArgs<ExtArgs>
+    teacherProfiles?: boolean | User$teacherProfilesArgs<ExtArgs>
     classTeachers?: boolean | User$classTeachersArgs<ExtArgs>
     classStudents?: boolean | User$classStudentsArgs<ExtArgs>
     attendances?: boolean | User$attendancesArgs<ExtArgs>
@@ -6316,6 +6426,7 @@ export namespace Prisma {
     studentLinks?: boolean | User$studentLinksArgs<ExtArgs>
     parentLinks?: boolean | User$parentLinksArgs<ExtArgs>
     studentProfiles?: boolean | User$studentProfilesArgs<ExtArgs>
+    teacherProfiles?: boolean | User$teacherProfilesArgs<ExtArgs>
     classTeachers?: boolean | User$classTeachersArgs<ExtArgs>
     classStudents?: boolean | User$classStudentsArgs<ExtArgs>
     attendances?: boolean | User$attendancesArgs<ExtArgs>
@@ -6355,6 +6466,7 @@ export namespace Prisma {
       studentLinks: Prisma.$ParentStudentLinkPayload<ExtArgs>[]
       parentLinks: Prisma.$ParentStudentLinkPayload<ExtArgs>[]
       studentProfiles: Prisma.$StudentWorkspaceProfilePayload<ExtArgs>[]
+      teacherProfiles: Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>[]
       classTeachers: Prisma.$ClassTeacherPayload<ExtArgs>[]
       classStudents: Prisma.$ClassStudentPayload<ExtArgs>[]
       attendances: Prisma.$AttendancePayload<ExtArgs>[]
@@ -6796,6 +6908,7 @@ export namespace Prisma {
     studentLinks<T extends User$studentLinksArgs<ExtArgs> = {}>(args?: Subset<T, User$studentLinksArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ParentStudentLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     parentLinks<T extends User$parentLinksArgs<ExtArgs> = {}>(args?: Subset<T, User$parentLinksArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ParentStudentLinkPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     studentProfiles<T extends User$studentProfilesArgs<ExtArgs> = {}>(args?: Subset<T, User$studentProfilesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentWorkspaceProfilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    teacherProfiles<T extends User$teacherProfilesArgs<ExtArgs> = {}>(args?: Subset<T, User$teacherProfilesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     classTeachers<T extends User$classTeachersArgs<ExtArgs> = {}>(args?: Subset<T, User$classTeachersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassTeacherPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     classStudents<T extends User$classStudentsArgs<ExtArgs> = {}>(args?: Subset<T, User$classStudentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassStudentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     attendances<T extends User$attendancesArgs<ExtArgs> = {}>(args?: Subset<T, User$attendancesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AttendancePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -7393,6 +7506,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: StudentWorkspaceProfileScalarFieldEnum | StudentWorkspaceProfileScalarFieldEnum[]
+  }
+
+  /**
+   * User.teacherProfiles
+   */
+  export type User$teacherProfilesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    where?: TeacherWorkspaceProfileWhereInput
+    orderBy?: TeacherWorkspaceProfileOrderByWithRelationInput | TeacherWorkspaceProfileOrderByWithRelationInput[]
+    cursor?: TeacherWorkspaceProfileWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: TeacherWorkspaceProfileScalarFieldEnum | TeacherWorkspaceProfileScalarFieldEnum[]
   }
 
   /**
@@ -10419,6 +10556,7 @@ export namespace Prisma {
     createdAt?: boolean
     memberships?: boolean | Workspace$membershipsArgs<ExtArgs>
     studentProfiles?: boolean | Workspace$studentProfilesArgs<ExtArgs>
+    teacherProfiles?: boolean | Workspace$teacherProfilesArgs<ExtArgs>
     assignments?: boolean | Workspace$assignmentsArgs<ExtArgs>
     notifications?: boolean | Workspace$notificationsArgs<ExtArgs>
     classes?: boolean | Workspace$classesArgs<ExtArgs>
@@ -10488,6 +10626,7 @@ export namespace Prisma {
   export type WorkspaceInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     memberships?: boolean | Workspace$membershipsArgs<ExtArgs>
     studentProfiles?: boolean | Workspace$studentProfilesArgs<ExtArgs>
+    teacherProfiles?: boolean | Workspace$teacherProfilesArgs<ExtArgs>
     assignments?: boolean | Workspace$assignmentsArgs<ExtArgs>
     notifications?: boolean | Workspace$notificationsArgs<ExtArgs>
     classes?: boolean | Workspace$classesArgs<ExtArgs>
@@ -10512,6 +10651,7 @@ export namespace Prisma {
     objects: {
       memberships: Prisma.$WorkspaceMembershipPayload<ExtArgs>[]
       studentProfiles: Prisma.$StudentWorkspaceProfilePayload<ExtArgs>[]
+      teacherProfiles: Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>[]
       assignments: Prisma.$AssessmentAssignmentPayload<ExtArgs>[]
       notifications: Prisma.$NotificationPayload<ExtArgs>[]
       classes: Prisma.$ClassPayload<ExtArgs>[]
@@ -10937,6 +11077,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     memberships<T extends Workspace$membershipsArgs<ExtArgs> = {}>(args?: Subset<T, Workspace$membershipsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$WorkspaceMembershipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     studentProfiles<T extends Workspace$studentProfilesArgs<ExtArgs> = {}>(args?: Subset<T, Workspace$studentProfilesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StudentWorkspaceProfilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    teacherProfiles<T extends Workspace$teacherProfilesArgs<ExtArgs> = {}>(args?: Subset<T, Workspace$teacherProfilesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     assignments<T extends Workspace$assignmentsArgs<ExtArgs> = {}>(args?: Subset<T, Workspace$assignmentsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$AssessmentAssignmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     notifications<T extends Workspace$notificationsArgs<ExtArgs> = {}>(args?: Subset<T, Workspace$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     classes<T extends Workspace$classesArgs<ExtArgs> = {}>(args?: Subset<T, Workspace$classesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ClassPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -11431,6 +11572,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: StudentWorkspaceProfileScalarFieldEnum | StudentWorkspaceProfileScalarFieldEnum[]
+  }
+
+  /**
+   * Workspace.teacherProfiles
+   */
+  export type Workspace$teacherProfilesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    where?: TeacherWorkspaceProfileWhereInput
+    orderBy?: TeacherWorkspaceProfileOrderByWithRelationInput | TeacherWorkspaceProfileOrderByWithRelationInput[]
+    cursor?: TeacherWorkspaceProfileWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: TeacherWorkspaceProfileScalarFieldEnum | TeacherWorkspaceProfileScalarFieldEnum[]
   }
 
   /**
@@ -13910,6 +14075,1150 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: StudentWorkspaceProfileInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model TeacherWorkspaceProfile
+   */
+
+  export type AggregateTeacherWorkspaceProfile = {
+    _count: TeacherWorkspaceProfileCountAggregateOutputType | null
+    _avg: TeacherWorkspaceProfileAvgAggregateOutputType | null
+    _sum: TeacherWorkspaceProfileSumAggregateOutputType | null
+    _min: TeacherWorkspaceProfileMinAggregateOutputType | null
+    _max: TeacherWorkspaceProfileMaxAggregateOutputType | null
+  }
+
+  export type TeacherWorkspaceProfileAvgAggregateOutputType = {
+    experienceYears: number | null
+  }
+
+  export type TeacherWorkspaceProfileSumAggregateOutputType = {
+    experienceYears: number | null
+  }
+
+  export type TeacherWorkspaceProfileMinAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    workspaceId: string | null
+    phone: string | null
+    qualification: string | null
+    experienceYears: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type TeacherWorkspaceProfileMaxAggregateOutputType = {
+    id: string | null
+    userId: string | null
+    workspaceId: string | null
+    phone: string | null
+    qualification: string | null
+    experienceYears: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type TeacherWorkspaceProfileCountAggregateOutputType = {
+    id: number
+    userId: number
+    workspaceId: number
+    phone: number
+    qualification: number
+    experienceYears: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type TeacherWorkspaceProfileAvgAggregateInputType = {
+    experienceYears?: true
+  }
+
+  export type TeacherWorkspaceProfileSumAggregateInputType = {
+    experienceYears?: true
+  }
+
+  export type TeacherWorkspaceProfileMinAggregateInputType = {
+    id?: true
+    userId?: true
+    workspaceId?: true
+    phone?: true
+    qualification?: true
+    experienceYears?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type TeacherWorkspaceProfileMaxAggregateInputType = {
+    id?: true
+    userId?: true
+    workspaceId?: true
+    phone?: true
+    qualification?: true
+    experienceYears?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type TeacherWorkspaceProfileCountAggregateInputType = {
+    id?: true
+    userId?: true
+    workspaceId?: true
+    phone?: true
+    qualification?: true
+    experienceYears?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type TeacherWorkspaceProfileAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which TeacherWorkspaceProfile to aggregate.
+     */
+    where?: TeacherWorkspaceProfileWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TeacherWorkspaceProfiles to fetch.
+     */
+    orderBy?: TeacherWorkspaceProfileOrderByWithRelationInput | TeacherWorkspaceProfileOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: TeacherWorkspaceProfileWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TeacherWorkspaceProfiles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TeacherWorkspaceProfiles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned TeacherWorkspaceProfiles
+    **/
+    _count?: true | TeacherWorkspaceProfileCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: TeacherWorkspaceProfileAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: TeacherWorkspaceProfileSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: TeacherWorkspaceProfileMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: TeacherWorkspaceProfileMaxAggregateInputType
+  }
+
+  export type GetTeacherWorkspaceProfileAggregateType<T extends TeacherWorkspaceProfileAggregateArgs> = {
+        [P in keyof T & keyof AggregateTeacherWorkspaceProfile]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateTeacherWorkspaceProfile[P]>
+      : GetScalarType<T[P], AggregateTeacherWorkspaceProfile[P]>
+  }
+
+
+
+
+  export type TeacherWorkspaceProfileGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: TeacherWorkspaceProfileWhereInput
+    orderBy?: TeacherWorkspaceProfileOrderByWithAggregationInput | TeacherWorkspaceProfileOrderByWithAggregationInput[]
+    by: TeacherWorkspaceProfileScalarFieldEnum[] | TeacherWorkspaceProfileScalarFieldEnum
+    having?: TeacherWorkspaceProfileScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: TeacherWorkspaceProfileCountAggregateInputType | true
+    _avg?: TeacherWorkspaceProfileAvgAggregateInputType
+    _sum?: TeacherWorkspaceProfileSumAggregateInputType
+    _min?: TeacherWorkspaceProfileMinAggregateInputType
+    _max?: TeacherWorkspaceProfileMaxAggregateInputType
+  }
+
+  export type TeacherWorkspaceProfileGroupByOutputType = {
+    id: string
+    userId: string
+    workspaceId: string
+    phone: string | null
+    qualification: string | null
+    experienceYears: number | null
+    createdAt: Date
+    updatedAt: Date
+    _count: TeacherWorkspaceProfileCountAggregateOutputType | null
+    _avg: TeacherWorkspaceProfileAvgAggregateOutputType | null
+    _sum: TeacherWorkspaceProfileSumAggregateOutputType | null
+    _min: TeacherWorkspaceProfileMinAggregateOutputType | null
+    _max: TeacherWorkspaceProfileMaxAggregateOutputType | null
+  }
+
+  type GetTeacherWorkspaceProfileGroupByPayload<T extends TeacherWorkspaceProfileGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<TeacherWorkspaceProfileGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof TeacherWorkspaceProfileGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], TeacherWorkspaceProfileGroupByOutputType[P]>
+            : GetScalarType<T[P], TeacherWorkspaceProfileGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type TeacherWorkspaceProfileSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    workspaceId?: boolean
+    phone?: boolean
+    qualification?: boolean
+    experienceYears?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    User?: boolean | UserDefaultArgs<ExtArgs>
+    Workspace?: boolean | WorkspaceDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["teacherWorkspaceProfile"]>
+
+  export type TeacherWorkspaceProfileSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    workspaceId?: boolean
+    phone?: boolean
+    qualification?: boolean
+    experienceYears?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    User?: boolean | UserDefaultArgs<ExtArgs>
+    Workspace?: boolean | WorkspaceDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["teacherWorkspaceProfile"]>
+
+  export type TeacherWorkspaceProfileSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    userId?: boolean
+    workspaceId?: boolean
+    phone?: boolean
+    qualification?: boolean
+    experienceYears?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    User?: boolean | UserDefaultArgs<ExtArgs>
+    Workspace?: boolean | WorkspaceDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["teacherWorkspaceProfile"]>
+
+  export type TeacherWorkspaceProfileSelectScalar = {
+    id?: boolean
+    userId?: boolean
+    workspaceId?: boolean
+    phone?: boolean
+    qualification?: boolean
+    experienceYears?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type TeacherWorkspaceProfileOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "workspaceId" | "phone" | "qualification" | "experienceYears" | "createdAt" | "updatedAt", ExtArgs["result"]["teacherWorkspaceProfile"]>
+  export type TeacherWorkspaceProfileInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    User?: boolean | UserDefaultArgs<ExtArgs>
+    Workspace?: boolean | WorkspaceDefaultArgs<ExtArgs>
+  }
+  export type TeacherWorkspaceProfileIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    User?: boolean | UserDefaultArgs<ExtArgs>
+    Workspace?: boolean | WorkspaceDefaultArgs<ExtArgs>
+  }
+  export type TeacherWorkspaceProfileIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    User?: boolean | UserDefaultArgs<ExtArgs>
+    Workspace?: boolean | WorkspaceDefaultArgs<ExtArgs>
+  }
+
+  export type $TeacherWorkspaceProfilePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "TeacherWorkspaceProfile"
+    objects: {
+      User: Prisma.$UserPayload<ExtArgs>
+      Workspace: Prisma.$WorkspacePayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      userId: string
+      workspaceId: string
+      phone: string | null
+      qualification: string | null
+      experienceYears: number | null
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["teacherWorkspaceProfile"]>
+    composites: {}
+  }
+
+  type TeacherWorkspaceProfileGetPayload<S extends boolean | null | undefined | TeacherWorkspaceProfileDefaultArgs> = $Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload, S>
+
+  type TeacherWorkspaceProfileCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<TeacherWorkspaceProfileFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: TeacherWorkspaceProfileCountAggregateInputType | true
+    }
+
+  export interface TeacherWorkspaceProfileDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['TeacherWorkspaceProfile'], meta: { name: 'TeacherWorkspaceProfile' } }
+    /**
+     * Find zero or one TeacherWorkspaceProfile that matches the filter.
+     * @param {TeacherWorkspaceProfileFindUniqueArgs} args - Arguments to find a TeacherWorkspaceProfile
+     * @example
+     * // Get one TeacherWorkspaceProfile
+     * const teacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends TeacherWorkspaceProfileFindUniqueArgs>(args: SelectSubset<T, TeacherWorkspaceProfileFindUniqueArgs<ExtArgs>>): Prisma__TeacherWorkspaceProfileClient<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one TeacherWorkspaceProfile that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {TeacherWorkspaceProfileFindUniqueOrThrowArgs} args - Arguments to find a TeacherWorkspaceProfile
+     * @example
+     * // Get one TeacherWorkspaceProfile
+     * const teacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends TeacherWorkspaceProfileFindUniqueOrThrowArgs>(args: SelectSubset<T, TeacherWorkspaceProfileFindUniqueOrThrowArgs<ExtArgs>>): Prisma__TeacherWorkspaceProfileClient<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first TeacherWorkspaceProfile that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TeacherWorkspaceProfileFindFirstArgs} args - Arguments to find a TeacherWorkspaceProfile
+     * @example
+     * // Get one TeacherWorkspaceProfile
+     * const teacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends TeacherWorkspaceProfileFindFirstArgs>(args?: SelectSubset<T, TeacherWorkspaceProfileFindFirstArgs<ExtArgs>>): Prisma__TeacherWorkspaceProfileClient<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first TeacherWorkspaceProfile that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TeacherWorkspaceProfileFindFirstOrThrowArgs} args - Arguments to find a TeacherWorkspaceProfile
+     * @example
+     * // Get one TeacherWorkspaceProfile
+     * const teacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends TeacherWorkspaceProfileFindFirstOrThrowArgs>(args?: SelectSubset<T, TeacherWorkspaceProfileFindFirstOrThrowArgs<ExtArgs>>): Prisma__TeacherWorkspaceProfileClient<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more TeacherWorkspaceProfiles that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TeacherWorkspaceProfileFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all TeacherWorkspaceProfiles
+     * const teacherWorkspaceProfiles = await prisma.teacherWorkspaceProfile.findMany()
+     * 
+     * // Get first 10 TeacherWorkspaceProfiles
+     * const teacherWorkspaceProfiles = await prisma.teacherWorkspaceProfile.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const teacherWorkspaceProfileWithIdOnly = await prisma.teacherWorkspaceProfile.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends TeacherWorkspaceProfileFindManyArgs>(args?: SelectSubset<T, TeacherWorkspaceProfileFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a TeacherWorkspaceProfile.
+     * @param {TeacherWorkspaceProfileCreateArgs} args - Arguments to create a TeacherWorkspaceProfile.
+     * @example
+     * // Create one TeacherWorkspaceProfile
+     * const TeacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.create({
+     *   data: {
+     *     // ... data to create a TeacherWorkspaceProfile
+     *   }
+     * })
+     * 
+     */
+    create<T extends TeacherWorkspaceProfileCreateArgs>(args: SelectSubset<T, TeacherWorkspaceProfileCreateArgs<ExtArgs>>): Prisma__TeacherWorkspaceProfileClient<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many TeacherWorkspaceProfiles.
+     * @param {TeacherWorkspaceProfileCreateManyArgs} args - Arguments to create many TeacherWorkspaceProfiles.
+     * @example
+     * // Create many TeacherWorkspaceProfiles
+     * const teacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends TeacherWorkspaceProfileCreateManyArgs>(args?: SelectSubset<T, TeacherWorkspaceProfileCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many TeacherWorkspaceProfiles and returns the data saved in the database.
+     * @param {TeacherWorkspaceProfileCreateManyAndReturnArgs} args - Arguments to create many TeacherWorkspaceProfiles.
+     * @example
+     * // Create many TeacherWorkspaceProfiles
+     * const teacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many TeacherWorkspaceProfiles and only return the `id`
+     * const teacherWorkspaceProfileWithIdOnly = await prisma.teacherWorkspaceProfile.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends TeacherWorkspaceProfileCreateManyAndReturnArgs>(args?: SelectSubset<T, TeacherWorkspaceProfileCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a TeacherWorkspaceProfile.
+     * @param {TeacherWorkspaceProfileDeleteArgs} args - Arguments to delete one TeacherWorkspaceProfile.
+     * @example
+     * // Delete one TeacherWorkspaceProfile
+     * const TeacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.delete({
+     *   where: {
+     *     // ... filter to delete one TeacherWorkspaceProfile
+     *   }
+     * })
+     * 
+     */
+    delete<T extends TeacherWorkspaceProfileDeleteArgs>(args: SelectSubset<T, TeacherWorkspaceProfileDeleteArgs<ExtArgs>>): Prisma__TeacherWorkspaceProfileClient<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one TeacherWorkspaceProfile.
+     * @param {TeacherWorkspaceProfileUpdateArgs} args - Arguments to update one TeacherWorkspaceProfile.
+     * @example
+     * // Update one TeacherWorkspaceProfile
+     * const teacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends TeacherWorkspaceProfileUpdateArgs>(args: SelectSubset<T, TeacherWorkspaceProfileUpdateArgs<ExtArgs>>): Prisma__TeacherWorkspaceProfileClient<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more TeacherWorkspaceProfiles.
+     * @param {TeacherWorkspaceProfileDeleteManyArgs} args - Arguments to filter TeacherWorkspaceProfiles to delete.
+     * @example
+     * // Delete a few TeacherWorkspaceProfiles
+     * const { count } = await prisma.teacherWorkspaceProfile.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends TeacherWorkspaceProfileDeleteManyArgs>(args?: SelectSubset<T, TeacherWorkspaceProfileDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more TeacherWorkspaceProfiles.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TeacherWorkspaceProfileUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many TeacherWorkspaceProfiles
+     * const teacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends TeacherWorkspaceProfileUpdateManyArgs>(args: SelectSubset<T, TeacherWorkspaceProfileUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more TeacherWorkspaceProfiles and returns the data updated in the database.
+     * @param {TeacherWorkspaceProfileUpdateManyAndReturnArgs} args - Arguments to update many TeacherWorkspaceProfiles.
+     * @example
+     * // Update many TeacherWorkspaceProfiles
+     * const teacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more TeacherWorkspaceProfiles and only return the `id`
+     * const teacherWorkspaceProfileWithIdOnly = await prisma.teacherWorkspaceProfile.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends TeacherWorkspaceProfileUpdateManyAndReturnArgs>(args: SelectSubset<T, TeacherWorkspaceProfileUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one TeacherWorkspaceProfile.
+     * @param {TeacherWorkspaceProfileUpsertArgs} args - Arguments to update or create a TeacherWorkspaceProfile.
+     * @example
+     * // Update or create a TeacherWorkspaceProfile
+     * const teacherWorkspaceProfile = await prisma.teacherWorkspaceProfile.upsert({
+     *   create: {
+     *     // ... data to create a TeacherWorkspaceProfile
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the TeacherWorkspaceProfile we want to update
+     *   }
+     * })
+     */
+    upsert<T extends TeacherWorkspaceProfileUpsertArgs>(args: SelectSubset<T, TeacherWorkspaceProfileUpsertArgs<ExtArgs>>): Prisma__TeacherWorkspaceProfileClient<$Result.GetResult<Prisma.$TeacherWorkspaceProfilePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of TeacherWorkspaceProfiles.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TeacherWorkspaceProfileCountArgs} args - Arguments to filter TeacherWorkspaceProfiles to count.
+     * @example
+     * // Count the number of TeacherWorkspaceProfiles
+     * const count = await prisma.teacherWorkspaceProfile.count({
+     *   where: {
+     *     // ... the filter for the TeacherWorkspaceProfiles we want to count
+     *   }
+     * })
+    **/
+    count<T extends TeacherWorkspaceProfileCountArgs>(
+      args?: Subset<T, TeacherWorkspaceProfileCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], TeacherWorkspaceProfileCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a TeacherWorkspaceProfile.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TeacherWorkspaceProfileAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends TeacherWorkspaceProfileAggregateArgs>(args: Subset<T, TeacherWorkspaceProfileAggregateArgs>): Prisma.PrismaPromise<GetTeacherWorkspaceProfileAggregateType<T>>
+
+    /**
+     * Group by TeacherWorkspaceProfile.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {TeacherWorkspaceProfileGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends TeacherWorkspaceProfileGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: TeacherWorkspaceProfileGroupByArgs['orderBy'] }
+        : { orderBy?: TeacherWorkspaceProfileGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, TeacherWorkspaceProfileGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetTeacherWorkspaceProfileGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the TeacherWorkspaceProfile model
+   */
+  readonly fields: TeacherWorkspaceProfileFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for TeacherWorkspaceProfile.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__TeacherWorkspaceProfileClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    User<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    Workspace<T extends WorkspaceDefaultArgs<ExtArgs> = {}>(args?: Subset<T, WorkspaceDefaultArgs<ExtArgs>>): Prisma__WorkspaceClient<$Result.GetResult<Prisma.$WorkspacePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the TeacherWorkspaceProfile model
+   */
+  interface TeacherWorkspaceProfileFieldRefs {
+    readonly id: FieldRef<"TeacherWorkspaceProfile", 'String'>
+    readonly userId: FieldRef<"TeacherWorkspaceProfile", 'String'>
+    readonly workspaceId: FieldRef<"TeacherWorkspaceProfile", 'String'>
+    readonly phone: FieldRef<"TeacherWorkspaceProfile", 'String'>
+    readonly qualification: FieldRef<"TeacherWorkspaceProfile", 'String'>
+    readonly experienceYears: FieldRef<"TeacherWorkspaceProfile", 'Int'>
+    readonly createdAt: FieldRef<"TeacherWorkspaceProfile", 'DateTime'>
+    readonly updatedAt: FieldRef<"TeacherWorkspaceProfile", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * TeacherWorkspaceProfile findUnique
+   */
+  export type TeacherWorkspaceProfileFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    /**
+     * Filter, which TeacherWorkspaceProfile to fetch.
+     */
+    where: TeacherWorkspaceProfileWhereUniqueInput
+  }
+
+  /**
+   * TeacherWorkspaceProfile findUniqueOrThrow
+   */
+  export type TeacherWorkspaceProfileFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    /**
+     * Filter, which TeacherWorkspaceProfile to fetch.
+     */
+    where: TeacherWorkspaceProfileWhereUniqueInput
+  }
+
+  /**
+   * TeacherWorkspaceProfile findFirst
+   */
+  export type TeacherWorkspaceProfileFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    /**
+     * Filter, which TeacherWorkspaceProfile to fetch.
+     */
+    where?: TeacherWorkspaceProfileWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TeacherWorkspaceProfiles to fetch.
+     */
+    orderBy?: TeacherWorkspaceProfileOrderByWithRelationInput | TeacherWorkspaceProfileOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for TeacherWorkspaceProfiles.
+     */
+    cursor?: TeacherWorkspaceProfileWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TeacherWorkspaceProfiles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TeacherWorkspaceProfiles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of TeacherWorkspaceProfiles.
+     */
+    distinct?: TeacherWorkspaceProfileScalarFieldEnum | TeacherWorkspaceProfileScalarFieldEnum[]
+  }
+
+  /**
+   * TeacherWorkspaceProfile findFirstOrThrow
+   */
+  export type TeacherWorkspaceProfileFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    /**
+     * Filter, which TeacherWorkspaceProfile to fetch.
+     */
+    where?: TeacherWorkspaceProfileWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TeacherWorkspaceProfiles to fetch.
+     */
+    orderBy?: TeacherWorkspaceProfileOrderByWithRelationInput | TeacherWorkspaceProfileOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for TeacherWorkspaceProfiles.
+     */
+    cursor?: TeacherWorkspaceProfileWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TeacherWorkspaceProfiles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TeacherWorkspaceProfiles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of TeacherWorkspaceProfiles.
+     */
+    distinct?: TeacherWorkspaceProfileScalarFieldEnum | TeacherWorkspaceProfileScalarFieldEnum[]
+  }
+
+  /**
+   * TeacherWorkspaceProfile findMany
+   */
+  export type TeacherWorkspaceProfileFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    /**
+     * Filter, which TeacherWorkspaceProfiles to fetch.
+     */
+    where?: TeacherWorkspaceProfileWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of TeacherWorkspaceProfiles to fetch.
+     */
+    orderBy?: TeacherWorkspaceProfileOrderByWithRelationInput | TeacherWorkspaceProfileOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing TeacherWorkspaceProfiles.
+     */
+    cursor?: TeacherWorkspaceProfileWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` TeacherWorkspaceProfiles from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` TeacherWorkspaceProfiles.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of TeacherWorkspaceProfiles.
+     */
+    distinct?: TeacherWorkspaceProfileScalarFieldEnum | TeacherWorkspaceProfileScalarFieldEnum[]
+  }
+
+  /**
+   * TeacherWorkspaceProfile create
+   */
+  export type TeacherWorkspaceProfileCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    /**
+     * The data needed to create a TeacherWorkspaceProfile.
+     */
+    data: XOR<TeacherWorkspaceProfileCreateInput, TeacherWorkspaceProfileUncheckedCreateInput>
+  }
+
+  /**
+   * TeacherWorkspaceProfile createMany
+   */
+  export type TeacherWorkspaceProfileCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many TeacherWorkspaceProfiles.
+     */
+    data: TeacherWorkspaceProfileCreateManyInput | TeacherWorkspaceProfileCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * TeacherWorkspaceProfile createManyAndReturn
+   */
+  export type TeacherWorkspaceProfileCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * The data used to create many TeacherWorkspaceProfiles.
+     */
+    data: TeacherWorkspaceProfileCreateManyInput | TeacherWorkspaceProfileCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * TeacherWorkspaceProfile update
+   */
+  export type TeacherWorkspaceProfileUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    /**
+     * The data needed to update a TeacherWorkspaceProfile.
+     */
+    data: XOR<TeacherWorkspaceProfileUpdateInput, TeacherWorkspaceProfileUncheckedUpdateInput>
+    /**
+     * Choose, which TeacherWorkspaceProfile to update.
+     */
+    where: TeacherWorkspaceProfileWhereUniqueInput
+  }
+
+  /**
+   * TeacherWorkspaceProfile updateMany
+   */
+  export type TeacherWorkspaceProfileUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update TeacherWorkspaceProfiles.
+     */
+    data: XOR<TeacherWorkspaceProfileUpdateManyMutationInput, TeacherWorkspaceProfileUncheckedUpdateManyInput>
+    /**
+     * Filter which TeacherWorkspaceProfiles to update
+     */
+    where?: TeacherWorkspaceProfileWhereInput
+    /**
+     * Limit how many TeacherWorkspaceProfiles to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * TeacherWorkspaceProfile updateManyAndReturn
+   */
+  export type TeacherWorkspaceProfileUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * The data used to update TeacherWorkspaceProfiles.
+     */
+    data: XOR<TeacherWorkspaceProfileUpdateManyMutationInput, TeacherWorkspaceProfileUncheckedUpdateManyInput>
+    /**
+     * Filter which TeacherWorkspaceProfiles to update
+     */
+    where?: TeacherWorkspaceProfileWhereInput
+    /**
+     * Limit how many TeacherWorkspaceProfiles to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * TeacherWorkspaceProfile upsert
+   */
+  export type TeacherWorkspaceProfileUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    /**
+     * The filter to search for the TeacherWorkspaceProfile to update in case it exists.
+     */
+    where: TeacherWorkspaceProfileWhereUniqueInput
+    /**
+     * In case the TeacherWorkspaceProfile found by the `where` argument doesn't exist, create a new TeacherWorkspaceProfile with this data.
+     */
+    create: XOR<TeacherWorkspaceProfileCreateInput, TeacherWorkspaceProfileUncheckedCreateInput>
+    /**
+     * In case the TeacherWorkspaceProfile was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<TeacherWorkspaceProfileUpdateInput, TeacherWorkspaceProfileUncheckedUpdateInput>
+  }
+
+  /**
+   * TeacherWorkspaceProfile delete
+   */
+  export type TeacherWorkspaceProfileDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
+    /**
+     * Filter which TeacherWorkspaceProfile to delete.
+     */
+    where: TeacherWorkspaceProfileWhereUniqueInput
+  }
+
+  /**
+   * TeacherWorkspaceProfile deleteMany
+   */
+  export type TeacherWorkspaceProfileDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which TeacherWorkspaceProfiles to delete
+     */
+    where?: TeacherWorkspaceProfileWhereInput
+    /**
+     * Limit how many TeacherWorkspaceProfiles to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * TeacherWorkspaceProfile without action
+   */
+  export type TeacherWorkspaceProfileDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the TeacherWorkspaceProfile
+     */
+    select?: TeacherWorkspaceProfileSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the TeacherWorkspaceProfile
+     */
+    omit?: TeacherWorkspaceProfileOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: TeacherWorkspaceProfileInclude<ExtArgs> | null
   }
 
 
@@ -60019,6 +61328,20 @@ export namespace Prisma {
   export type StudentWorkspaceProfileScalarFieldEnum = (typeof StudentWorkspaceProfileScalarFieldEnum)[keyof typeof StudentWorkspaceProfileScalarFieldEnum]
 
 
+  export const TeacherWorkspaceProfileScalarFieldEnum: {
+    id: 'id',
+    userId: 'userId',
+    workspaceId: 'workspaceId',
+    phone: 'phone',
+    qualification: 'qualification',
+    experienceYears: 'experienceYears',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type TeacherWorkspaceProfileScalarFieldEnum = (typeof TeacherWorkspaceProfileScalarFieldEnum)[keyof typeof TeacherWorkspaceProfileScalarFieldEnum]
+
+
   export const ExamScalarFieldEnum: {
     id: 'id',
     workspaceId: 'workspaceId',
@@ -60742,6 +62065,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkListRelationFilter
     parentLinks?: ParentStudentLinkListRelationFilter
     studentProfiles?: StudentWorkspaceProfileListRelationFilter
+    teacherProfiles?: TeacherWorkspaceProfileListRelationFilter
     classTeachers?: ClassTeacherListRelationFilter
     classStudents?: ClassStudentListRelationFilter
     attendances?: AttendanceListRelationFilter
@@ -60790,6 +62114,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkOrderByRelationAggregateInput
     parentLinks?: ParentStudentLinkOrderByRelationAggregateInput
     studentProfiles?: StudentWorkspaceProfileOrderByRelationAggregateInput
+    teacherProfiles?: TeacherWorkspaceProfileOrderByRelationAggregateInput
     classTeachers?: ClassTeacherOrderByRelationAggregateInput
     classStudents?: ClassStudentOrderByRelationAggregateInput
     attendances?: AttendanceOrderByRelationAggregateInput
@@ -60841,6 +62166,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkListRelationFilter
     parentLinks?: ParentStudentLinkListRelationFilter
     studentProfiles?: StudentWorkspaceProfileListRelationFilter
+    teacherProfiles?: TeacherWorkspaceProfileListRelationFilter
     classTeachers?: ClassTeacherListRelationFilter
     classStudents?: ClassStudentListRelationFilter
     attendances?: AttendanceListRelationFilter
@@ -61066,6 +62392,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Workspace"> | Date | string
     memberships?: WorkspaceMembershipListRelationFilter
     studentProfiles?: StudentWorkspaceProfileListRelationFilter
+    teacherProfiles?: TeacherWorkspaceProfileListRelationFilter
     assignments?: AssessmentAssignmentListRelationFilter
     notifications?: NotificationListRelationFilter
     classes?: ClassListRelationFilter
@@ -61098,6 +62425,7 @@ export namespace Prisma {
     createdAt?: SortOrder
     memberships?: WorkspaceMembershipOrderByRelationAggregateInput
     studentProfiles?: StudentWorkspaceProfileOrderByRelationAggregateInput
+    teacherProfiles?: TeacherWorkspaceProfileOrderByRelationAggregateInput
     assignments?: AssessmentAssignmentOrderByRelationAggregateInput
     notifications?: NotificationOrderByRelationAggregateInput
     classes?: ClassOrderByRelationAggregateInput
@@ -61133,6 +62461,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"Workspace"> | Date | string
     memberships?: WorkspaceMembershipListRelationFilter
     studentProfiles?: StudentWorkspaceProfileListRelationFilter
+    teacherProfiles?: TeacherWorkspaceProfileListRelationFilter
     assignments?: AssessmentAssignmentListRelationFilter
     notifications?: NotificationListRelationFilter
     classes?: ClassListRelationFilter
@@ -61298,6 +62627,82 @@ export namespace Prisma {
     userId?: StringWithAggregatesFilter<"StudentWorkspaceProfile"> | string
     workspaceId?: StringWithAggregatesFilter<"StudentWorkspaceProfile"> | string
     metadata?: JsonNullableWithAggregatesFilter<"StudentWorkspaceProfile">
+  }
+
+  export type TeacherWorkspaceProfileWhereInput = {
+    AND?: TeacherWorkspaceProfileWhereInput | TeacherWorkspaceProfileWhereInput[]
+    OR?: TeacherWorkspaceProfileWhereInput[]
+    NOT?: TeacherWorkspaceProfileWhereInput | TeacherWorkspaceProfileWhereInput[]
+    id?: StringFilter<"TeacherWorkspaceProfile"> | string
+    userId?: StringFilter<"TeacherWorkspaceProfile"> | string
+    workspaceId?: StringFilter<"TeacherWorkspaceProfile"> | string
+    phone?: StringNullableFilter<"TeacherWorkspaceProfile"> | string | null
+    qualification?: StringNullableFilter<"TeacherWorkspaceProfile"> | string | null
+    experienceYears?: IntNullableFilter<"TeacherWorkspaceProfile"> | number | null
+    createdAt?: DateTimeFilter<"TeacherWorkspaceProfile"> | Date | string
+    updatedAt?: DateTimeFilter<"TeacherWorkspaceProfile"> | Date | string
+    User?: XOR<UserScalarRelationFilter, UserWhereInput>
+    Workspace?: XOR<WorkspaceScalarRelationFilter, WorkspaceWhereInput>
+  }
+
+  export type TeacherWorkspaceProfileOrderByWithRelationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    workspaceId?: SortOrder
+    phone?: SortOrderInput | SortOrder
+    qualification?: SortOrderInput | SortOrder
+    experienceYears?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    User?: UserOrderByWithRelationInput
+    Workspace?: WorkspaceOrderByWithRelationInput
+  }
+
+  export type TeacherWorkspaceProfileWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    userId_workspaceId?: TeacherWorkspaceProfileUserIdWorkspaceIdCompoundUniqueInput
+    AND?: TeacherWorkspaceProfileWhereInput | TeacherWorkspaceProfileWhereInput[]
+    OR?: TeacherWorkspaceProfileWhereInput[]
+    NOT?: TeacherWorkspaceProfileWhereInput | TeacherWorkspaceProfileWhereInput[]
+    userId?: StringFilter<"TeacherWorkspaceProfile"> | string
+    workspaceId?: StringFilter<"TeacherWorkspaceProfile"> | string
+    phone?: StringNullableFilter<"TeacherWorkspaceProfile"> | string | null
+    qualification?: StringNullableFilter<"TeacherWorkspaceProfile"> | string | null
+    experienceYears?: IntNullableFilter<"TeacherWorkspaceProfile"> | number | null
+    createdAt?: DateTimeFilter<"TeacherWorkspaceProfile"> | Date | string
+    updatedAt?: DateTimeFilter<"TeacherWorkspaceProfile"> | Date | string
+    User?: XOR<UserScalarRelationFilter, UserWhereInput>
+    Workspace?: XOR<WorkspaceScalarRelationFilter, WorkspaceWhereInput>
+  }, "id" | "userId_workspaceId">
+
+  export type TeacherWorkspaceProfileOrderByWithAggregationInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    workspaceId?: SortOrder
+    phone?: SortOrderInput | SortOrder
+    qualification?: SortOrderInput | SortOrder
+    experienceYears?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: TeacherWorkspaceProfileCountOrderByAggregateInput
+    _avg?: TeacherWorkspaceProfileAvgOrderByAggregateInput
+    _max?: TeacherWorkspaceProfileMaxOrderByAggregateInput
+    _min?: TeacherWorkspaceProfileMinOrderByAggregateInput
+    _sum?: TeacherWorkspaceProfileSumOrderByAggregateInput
+  }
+
+  export type TeacherWorkspaceProfileScalarWhereWithAggregatesInput = {
+    AND?: TeacherWorkspaceProfileScalarWhereWithAggregatesInput | TeacherWorkspaceProfileScalarWhereWithAggregatesInput[]
+    OR?: TeacherWorkspaceProfileScalarWhereWithAggregatesInput[]
+    NOT?: TeacherWorkspaceProfileScalarWhereWithAggregatesInput | TeacherWorkspaceProfileScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"TeacherWorkspaceProfile"> | string
+    userId?: StringWithAggregatesFilter<"TeacherWorkspaceProfile"> | string
+    workspaceId?: StringWithAggregatesFilter<"TeacherWorkspaceProfile"> | string
+    phone?: StringNullableWithAggregatesFilter<"TeacherWorkspaceProfile"> | string | null
+    qualification?: StringNullableWithAggregatesFilter<"TeacherWorkspaceProfile"> | string | null
+    experienceYears?: IntNullableWithAggregatesFilter<"TeacherWorkspaceProfile"> | number | null
+    createdAt?: DateTimeWithAggregatesFilter<"TeacherWorkspaceProfile"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"TeacherWorkspaceProfile"> | Date | string
   }
 
   export type ExamWhereInput = {
@@ -64418,6 +65823,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -64466,6 +65872,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -64514,6 +65921,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -64562,6 +65970,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -64809,6 +66218,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -64841,6 +66251,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -64873,6 +66284,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -64905,6 +66317,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -65068,6 +66481,81 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     workspaceId?: StringFieldUpdateOperationsInput | string
     metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type TeacherWorkspaceProfileCreateInput = {
+    id?: string
+    phone?: string | null
+    qualification?: string | null
+    experienceYears?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    User: UserCreateNestedOneWithoutTeacherProfilesInput
+    Workspace: WorkspaceCreateNestedOneWithoutTeacherProfilesInput
+  }
+
+  export type TeacherWorkspaceProfileUncheckedCreateInput = {
+    id?: string
+    userId: string
+    workspaceId: string
+    phone?: string | null
+    qualification?: string | null
+    experienceYears?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TeacherWorkspaceProfileUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    qualification?: NullableStringFieldUpdateOperationsInput | string | null
+    experienceYears?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    User?: UserUpdateOneRequiredWithoutTeacherProfilesNestedInput
+    Workspace?: WorkspaceUpdateOneRequiredWithoutTeacherProfilesNestedInput
+  }
+
+  export type TeacherWorkspaceProfileUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    workspaceId?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    qualification?: NullableStringFieldUpdateOperationsInput | string | null
+    experienceYears?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TeacherWorkspaceProfileCreateManyInput = {
+    id?: string
+    userId: string
+    workspaceId: string
+    phone?: string | null
+    qualification?: string | null
+    experienceYears?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TeacherWorkspaceProfileUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    qualification?: NullableStringFieldUpdateOperationsInput | string | null
+    experienceYears?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TeacherWorkspaceProfileUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    workspaceId?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    qualification?: NullableStringFieldUpdateOperationsInput | string | null
+    experienceYears?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ExamCreateInput = {
@@ -68398,6 +69886,12 @@ export namespace Prisma {
     none?: StudentWorkspaceProfileWhereInput
   }
 
+  export type TeacherWorkspaceProfileListRelationFilter = {
+    every?: TeacherWorkspaceProfileWhereInput
+    some?: TeacherWorkspaceProfileWhereInput
+    none?: TeacherWorkspaceProfileWhereInput
+  }
+
   export type ClassTeacherListRelationFilter = {
     every?: ClassTeacherWhereInput
     some?: ClassTeacherWhereInput
@@ -68542,6 +70036,10 @@ export namespace Prisma {
   }
 
   export type StudentWorkspaceProfileOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type TeacherWorkspaceProfileOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -69059,6 +70557,68 @@ export namespace Prisma {
     not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
 
+  export type TeacherWorkspaceProfileUserIdWorkspaceIdCompoundUniqueInput = {
+    userId: string
+    workspaceId: string
+  }
+
+  export type TeacherWorkspaceProfileCountOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    workspaceId?: SortOrder
+    phone?: SortOrder
+    qualification?: SortOrder
+    experienceYears?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type TeacherWorkspaceProfileAvgOrderByAggregateInput = {
+    experienceYears?: SortOrder
+  }
+
+  export type TeacherWorkspaceProfileMaxOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    workspaceId?: SortOrder
+    phone?: SortOrder
+    qualification?: SortOrder
+    experienceYears?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type TeacherWorkspaceProfileMinOrderByAggregateInput = {
+    id?: SortOrder
+    userId?: SortOrder
+    workspaceId?: SortOrder
+    phone?: SortOrder
+    qualification?: SortOrder
+    experienceYears?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type TeacherWorkspaceProfileSumOrderByAggregateInput = {
+    experienceYears?: SortOrder
+  }
+
+  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedFloatNullableFilter<$PrismaModel>
+    _sum?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedIntNullableFilter<$PrismaModel>
+    _max?: NestedIntNullableFilter<$PrismaModel>
+  }
+
   export type ClassScalarRelationFilter = {
     is?: ClassWhereInput
     isNot?: ClassWhereInput
@@ -69148,22 +70708,6 @@ export namespace Prisma {
   export type ExamSumOrderByAggregateInput = {
     durationMinutes?: SortOrder
     passingPercentage?: SortOrder
-  }
-
-  export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
-    equals?: number | IntFieldRefInput<$PrismaModel> | null
-    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
-    lt?: number | IntFieldRefInput<$PrismaModel>
-    lte?: number | IntFieldRefInput<$PrismaModel>
-    gt?: number | IntFieldRefInput<$PrismaModel>
-    gte?: number | IntFieldRefInput<$PrismaModel>
-    not?: NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _avg?: NestedFloatNullableFilter<$PrismaModel>
-    _sum?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedIntNullableFilter<$PrismaModel>
-    _max?: NestedIntNullableFilter<$PrismaModel>
   }
 
   export type FloatFilter<$PrismaModel = never> = {
@@ -70923,6 +72467,13 @@ export namespace Prisma {
     connect?: StudentWorkspaceProfileWhereUniqueInput | StudentWorkspaceProfileWhereUniqueInput[]
   }
 
+  export type TeacherWorkspaceProfileCreateNestedManyWithoutUserInput = {
+    create?: XOR<TeacherWorkspaceProfileCreateWithoutUserInput, TeacherWorkspaceProfileUncheckedCreateWithoutUserInput> | TeacherWorkspaceProfileCreateWithoutUserInput[] | TeacherWorkspaceProfileUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TeacherWorkspaceProfileCreateOrConnectWithoutUserInput | TeacherWorkspaceProfileCreateOrConnectWithoutUserInput[]
+    createMany?: TeacherWorkspaceProfileCreateManyUserInputEnvelope
+    connect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+  }
+
   export type ClassTeacherCreateNestedManyWithoutTeacherInput = {
     create?: XOR<ClassTeacherCreateWithoutTeacherInput, ClassTeacherUncheckedCreateWithoutTeacherInput> | ClassTeacherCreateWithoutTeacherInput[] | ClassTeacherUncheckedCreateWithoutTeacherInput[]
     connectOrCreate?: ClassTeacherCreateOrConnectWithoutTeacherInput | ClassTeacherCreateOrConnectWithoutTeacherInput[]
@@ -71137,6 +72688,13 @@ export namespace Prisma {
     connectOrCreate?: StudentWorkspaceProfileCreateOrConnectWithoutUserInput | StudentWorkspaceProfileCreateOrConnectWithoutUserInput[]
     createMany?: StudentWorkspaceProfileCreateManyUserInputEnvelope
     connect?: StudentWorkspaceProfileWhereUniqueInput | StudentWorkspaceProfileWhereUniqueInput[]
+  }
+
+  export type TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<TeacherWorkspaceProfileCreateWithoutUserInput, TeacherWorkspaceProfileUncheckedCreateWithoutUserInput> | TeacherWorkspaceProfileCreateWithoutUserInput[] | TeacherWorkspaceProfileUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TeacherWorkspaceProfileCreateOrConnectWithoutUserInput | TeacherWorkspaceProfileCreateOrConnectWithoutUserInput[]
+    createMany?: TeacherWorkspaceProfileCreateManyUserInputEnvelope
+    connect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
   }
 
   export type ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput = {
@@ -71412,6 +72970,20 @@ export namespace Prisma {
     update?: StudentWorkspaceProfileUpdateWithWhereUniqueWithoutUserInput | StudentWorkspaceProfileUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: StudentWorkspaceProfileUpdateManyWithWhereWithoutUserInput | StudentWorkspaceProfileUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: StudentWorkspaceProfileScalarWhereInput | StudentWorkspaceProfileScalarWhereInput[]
+  }
+
+  export type TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput = {
+    create?: XOR<TeacherWorkspaceProfileCreateWithoutUserInput, TeacherWorkspaceProfileUncheckedCreateWithoutUserInput> | TeacherWorkspaceProfileCreateWithoutUserInput[] | TeacherWorkspaceProfileUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TeacherWorkspaceProfileCreateOrConnectWithoutUserInput | TeacherWorkspaceProfileCreateOrConnectWithoutUserInput[]
+    upsert?: TeacherWorkspaceProfileUpsertWithWhereUniqueWithoutUserInput | TeacherWorkspaceProfileUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: TeacherWorkspaceProfileCreateManyUserInputEnvelope
+    set?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    disconnect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    delete?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    connect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    update?: TeacherWorkspaceProfileUpdateWithWhereUniqueWithoutUserInput | TeacherWorkspaceProfileUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: TeacherWorkspaceProfileUpdateManyWithWhereWithoutUserInput | TeacherWorkspaceProfileUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: TeacherWorkspaceProfileScalarWhereInput | TeacherWorkspaceProfileScalarWhereInput[]
   }
 
   export type ClassTeacherUpdateManyWithoutTeacherNestedInput = {
@@ -71844,6 +73416,20 @@ export namespace Prisma {
     deleteMany?: StudentWorkspaceProfileScalarWhereInput | StudentWorkspaceProfileScalarWhereInput[]
   }
 
+  export type TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<TeacherWorkspaceProfileCreateWithoutUserInput, TeacherWorkspaceProfileUncheckedCreateWithoutUserInput> | TeacherWorkspaceProfileCreateWithoutUserInput[] | TeacherWorkspaceProfileUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: TeacherWorkspaceProfileCreateOrConnectWithoutUserInput | TeacherWorkspaceProfileCreateOrConnectWithoutUserInput[]
+    upsert?: TeacherWorkspaceProfileUpsertWithWhereUniqueWithoutUserInput | TeacherWorkspaceProfileUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: TeacherWorkspaceProfileCreateManyUserInputEnvelope
+    set?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    disconnect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    delete?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    connect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    update?: TeacherWorkspaceProfileUpdateWithWhereUniqueWithoutUserInput | TeacherWorkspaceProfileUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: TeacherWorkspaceProfileUpdateManyWithWhereWithoutUserInput | TeacherWorkspaceProfileUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: TeacherWorkspaceProfileScalarWhereInput | TeacherWorkspaceProfileScalarWhereInput[]
+  }
+
   export type ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput = {
     create?: XOR<ClassTeacherCreateWithoutTeacherInput, ClassTeacherUncheckedCreateWithoutTeacherInput> | ClassTeacherCreateWithoutTeacherInput[] | ClassTeacherUncheckedCreateWithoutTeacherInput[]
     connectOrCreate?: ClassTeacherCreateOrConnectWithoutTeacherInput | ClassTeacherCreateOrConnectWithoutTeacherInput[]
@@ -72230,6 +73816,13 @@ export namespace Prisma {
     connect?: StudentWorkspaceProfileWhereUniqueInput | StudentWorkspaceProfileWhereUniqueInput[]
   }
 
+  export type TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput = {
+    create?: XOR<TeacherWorkspaceProfileCreateWithoutWorkspaceInput, TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput> | TeacherWorkspaceProfileCreateWithoutWorkspaceInput[] | TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput[]
+    connectOrCreate?: TeacherWorkspaceProfileCreateOrConnectWithoutWorkspaceInput | TeacherWorkspaceProfileCreateOrConnectWithoutWorkspaceInput[]
+    createMany?: TeacherWorkspaceProfileCreateManyWorkspaceInputEnvelope
+    connect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+  }
+
   export type AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput = {
     create?: XOR<AssessmentAssignmentCreateWithoutWorkspaceInput, AssessmentAssignmentUncheckedCreateWithoutWorkspaceInput> | AssessmentAssignmentCreateWithoutWorkspaceInput[] | AssessmentAssignmentUncheckedCreateWithoutWorkspaceInput[]
     connectOrCreate?: AssessmentAssignmentCreateOrConnectWithoutWorkspaceInput | AssessmentAssignmentCreateOrConnectWithoutWorkspaceInput[]
@@ -72340,6 +73933,13 @@ export namespace Prisma {
     connectOrCreate?: StudentWorkspaceProfileCreateOrConnectWithoutWorkspaceInput | StudentWorkspaceProfileCreateOrConnectWithoutWorkspaceInput[]
     createMany?: StudentWorkspaceProfileCreateManyWorkspaceInputEnvelope
     connect?: StudentWorkspaceProfileWhereUniqueInput | StudentWorkspaceProfileWhereUniqueInput[]
+  }
+
+  export type TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput = {
+    create?: XOR<TeacherWorkspaceProfileCreateWithoutWorkspaceInput, TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput> | TeacherWorkspaceProfileCreateWithoutWorkspaceInput[] | TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput[]
+    connectOrCreate?: TeacherWorkspaceProfileCreateOrConnectWithoutWorkspaceInput | TeacherWorkspaceProfileCreateOrConnectWithoutWorkspaceInput[]
+    createMany?: TeacherWorkspaceProfileCreateManyWorkspaceInputEnvelope
+    connect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
   }
 
   export type AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput = {
@@ -72466,6 +74066,20 @@ export namespace Prisma {
     update?: StudentWorkspaceProfileUpdateWithWhereUniqueWithoutWorkspaceInput | StudentWorkspaceProfileUpdateWithWhereUniqueWithoutWorkspaceInput[]
     updateMany?: StudentWorkspaceProfileUpdateManyWithWhereWithoutWorkspaceInput | StudentWorkspaceProfileUpdateManyWithWhereWithoutWorkspaceInput[]
     deleteMany?: StudentWorkspaceProfileScalarWhereInput | StudentWorkspaceProfileScalarWhereInput[]
+  }
+
+  export type TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput = {
+    create?: XOR<TeacherWorkspaceProfileCreateWithoutWorkspaceInput, TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput> | TeacherWorkspaceProfileCreateWithoutWorkspaceInput[] | TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput[]
+    connectOrCreate?: TeacherWorkspaceProfileCreateOrConnectWithoutWorkspaceInput | TeacherWorkspaceProfileCreateOrConnectWithoutWorkspaceInput[]
+    upsert?: TeacherWorkspaceProfileUpsertWithWhereUniqueWithoutWorkspaceInput | TeacherWorkspaceProfileUpsertWithWhereUniqueWithoutWorkspaceInput[]
+    createMany?: TeacherWorkspaceProfileCreateManyWorkspaceInputEnvelope
+    set?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    disconnect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    delete?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    connect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    update?: TeacherWorkspaceProfileUpdateWithWhereUniqueWithoutWorkspaceInput | TeacherWorkspaceProfileUpdateWithWhereUniqueWithoutWorkspaceInput[]
+    updateMany?: TeacherWorkspaceProfileUpdateManyWithWhereWithoutWorkspaceInput | TeacherWorkspaceProfileUpdateManyWithWhereWithoutWorkspaceInput[]
+    deleteMany?: TeacherWorkspaceProfileScalarWhereInput | TeacherWorkspaceProfileScalarWhereInput[]
   }
 
   export type AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput = {
@@ -72690,6 +74304,20 @@ export namespace Prisma {
     update?: StudentWorkspaceProfileUpdateWithWhereUniqueWithoutWorkspaceInput | StudentWorkspaceProfileUpdateWithWhereUniqueWithoutWorkspaceInput[]
     updateMany?: StudentWorkspaceProfileUpdateManyWithWhereWithoutWorkspaceInput | StudentWorkspaceProfileUpdateManyWithWhereWithoutWorkspaceInput[]
     deleteMany?: StudentWorkspaceProfileScalarWhereInput | StudentWorkspaceProfileScalarWhereInput[]
+  }
+
+  export type TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput = {
+    create?: XOR<TeacherWorkspaceProfileCreateWithoutWorkspaceInput, TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput> | TeacherWorkspaceProfileCreateWithoutWorkspaceInput[] | TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput[]
+    connectOrCreate?: TeacherWorkspaceProfileCreateOrConnectWithoutWorkspaceInput | TeacherWorkspaceProfileCreateOrConnectWithoutWorkspaceInput[]
+    upsert?: TeacherWorkspaceProfileUpsertWithWhereUniqueWithoutWorkspaceInput | TeacherWorkspaceProfileUpsertWithWhereUniqueWithoutWorkspaceInput[]
+    createMany?: TeacherWorkspaceProfileCreateManyWorkspaceInputEnvelope
+    set?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    disconnect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    delete?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    connect?: TeacherWorkspaceProfileWhereUniqueInput | TeacherWorkspaceProfileWhereUniqueInput[]
+    update?: TeacherWorkspaceProfileUpdateWithWhereUniqueWithoutWorkspaceInput | TeacherWorkspaceProfileUpdateWithWhereUniqueWithoutWorkspaceInput[]
+    updateMany?: TeacherWorkspaceProfileUpdateManyWithWhereWithoutWorkspaceInput | TeacherWorkspaceProfileUpdateManyWithWhereWithoutWorkspaceInput[]
+    deleteMany?: TeacherWorkspaceProfileScalarWhereInput | TeacherWorkspaceProfileScalarWhereInput[]
   }
 
   export type AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput = {
@@ -72944,6 +74572,42 @@ export namespace Prisma {
     update?: XOR<XOR<WorkspaceUpdateToOneWithWhereWithoutStudentProfilesInput, WorkspaceUpdateWithoutStudentProfilesInput>, WorkspaceUncheckedUpdateWithoutStudentProfilesInput>
   }
 
+  export type UserCreateNestedOneWithoutTeacherProfilesInput = {
+    create?: XOR<UserCreateWithoutTeacherProfilesInput, UserUncheckedCreateWithoutTeacherProfilesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutTeacherProfilesInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type WorkspaceCreateNestedOneWithoutTeacherProfilesInput = {
+    create?: XOR<WorkspaceCreateWithoutTeacherProfilesInput, WorkspaceUncheckedCreateWithoutTeacherProfilesInput>
+    connectOrCreate?: WorkspaceCreateOrConnectWithoutTeacherProfilesInput
+    connect?: WorkspaceWhereUniqueInput
+  }
+
+  export type NullableIntFieldUpdateOperationsInput = {
+    set?: number | null
+    increment?: number
+    decrement?: number
+    multiply?: number
+    divide?: number
+  }
+
+  export type UserUpdateOneRequiredWithoutTeacherProfilesNestedInput = {
+    create?: XOR<UserCreateWithoutTeacherProfilesInput, UserUncheckedCreateWithoutTeacherProfilesInput>
+    connectOrCreate?: UserCreateOrConnectWithoutTeacherProfilesInput
+    upsert?: UserUpsertWithoutTeacherProfilesInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutTeacherProfilesInput, UserUpdateWithoutTeacherProfilesInput>, UserUncheckedUpdateWithoutTeacherProfilesInput>
+  }
+
+  export type WorkspaceUpdateOneRequiredWithoutTeacherProfilesNestedInput = {
+    create?: XOR<WorkspaceCreateWithoutTeacherProfilesInput, WorkspaceUncheckedCreateWithoutTeacherProfilesInput>
+    connectOrCreate?: WorkspaceCreateOrConnectWithoutTeacherProfilesInput
+    upsert?: WorkspaceUpsertWithoutTeacherProfilesInput
+    connect?: WorkspaceWhereUniqueInput
+    update?: XOR<XOR<WorkspaceUpdateToOneWithWhereWithoutTeacherProfilesInput, WorkspaceUpdateWithoutTeacherProfilesInput>, WorkspaceUncheckedUpdateWithoutTeacherProfilesInput>
+  }
+
   export type WorkspaceCreateNestedOneWithoutExamsInput = {
     create?: XOR<WorkspaceCreateWithoutExamsInput, WorkspaceUncheckedCreateWithoutExamsInput>
     connectOrCreate?: WorkspaceCreateOrConnectWithoutExamsInput
@@ -72988,14 +74652,6 @@ export namespace Prisma {
     connectOrCreate?: ExamAttemptCreateOrConnectWithoutExamInput | ExamAttemptCreateOrConnectWithoutExamInput[]
     createMany?: ExamAttemptCreateManyExamInputEnvelope
     connect?: ExamAttemptWhereUniqueInput | ExamAttemptWhereUniqueInput[]
-  }
-
-  export type NullableIntFieldUpdateOperationsInput = {
-    set?: number | null
-    increment?: number
-    decrement?: number
-    multiply?: number
-    divide?: number
   }
 
   export type WorkspaceUpdateOneRequiredWithoutExamsNestedInput = {
@@ -75709,6 +77365,36 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type TeacherWorkspaceProfileCreateWithoutUserInput = {
+    id?: string
+    phone?: string | null
+    qualification?: string | null
+    experienceYears?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    Workspace: WorkspaceCreateNestedOneWithoutTeacherProfilesInput
+  }
+
+  export type TeacherWorkspaceProfileUncheckedCreateWithoutUserInput = {
+    id?: string
+    workspaceId: string
+    phone?: string | null
+    qualification?: string | null
+    experienceYears?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TeacherWorkspaceProfileCreateOrConnectWithoutUserInput = {
+    where: TeacherWorkspaceProfileWhereUniqueInput
+    create: XOR<TeacherWorkspaceProfileCreateWithoutUserInput, TeacherWorkspaceProfileUncheckedCreateWithoutUserInput>
+  }
+
+  export type TeacherWorkspaceProfileCreateManyUserInputEnvelope = {
+    data: TeacherWorkspaceProfileCreateManyUserInput | TeacherWorkspaceProfileCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
   export type ClassTeacherCreateWithoutTeacherInput = {
     id?: string
     createdAt?: Date | string
@@ -76753,6 +78439,36 @@ export namespace Prisma {
     metadata?: JsonNullableFilter<"StudentWorkspaceProfile">
   }
 
+  export type TeacherWorkspaceProfileUpsertWithWhereUniqueWithoutUserInput = {
+    where: TeacherWorkspaceProfileWhereUniqueInput
+    update: XOR<TeacherWorkspaceProfileUpdateWithoutUserInput, TeacherWorkspaceProfileUncheckedUpdateWithoutUserInput>
+    create: XOR<TeacherWorkspaceProfileCreateWithoutUserInput, TeacherWorkspaceProfileUncheckedCreateWithoutUserInput>
+  }
+
+  export type TeacherWorkspaceProfileUpdateWithWhereUniqueWithoutUserInput = {
+    where: TeacherWorkspaceProfileWhereUniqueInput
+    data: XOR<TeacherWorkspaceProfileUpdateWithoutUserInput, TeacherWorkspaceProfileUncheckedUpdateWithoutUserInput>
+  }
+
+  export type TeacherWorkspaceProfileUpdateManyWithWhereWithoutUserInput = {
+    where: TeacherWorkspaceProfileScalarWhereInput
+    data: XOR<TeacherWorkspaceProfileUpdateManyMutationInput, TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type TeacherWorkspaceProfileScalarWhereInput = {
+    AND?: TeacherWorkspaceProfileScalarWhereInput | TeacherWorkspaceProfileScalarWhereInput[]
+    OR?: TeacherWorkspaceProfileScalarWhereInput[]
+    NOT?: TeacherWorkspaceProfileScalarWhereInput | TeacherWorkspaceProfileScalarWhereInput[]
+    id?: StringFilter<"TeacherWorkspaceProfile"> | string
+    userId?: StringFilter<"TeacherWorkspaceProfile"> | string
+    workspaceId?: StringFilter<"TeacherWorkspaceProfile"> | string
+    phone?: StringNullableFilter<"TeacherWorkspaceProfile"> | string | null
+    qualification?: StringNullableFilter<"TeacherWorkspaceProfile"> | string | null
+    experienceYears?: IntNullableFilter<"TeacherWorkspaceProfile"> | number | null
+    createdAt?: DateTimeFilter<"TeacherWorkspaceProfile"> | Date | string
+    updatedAt?: DateTimeFilter<"TeacherWorkspaceProfile"> | Date | string
+  }
+
   export type ClassTeacherUpsertWithWhereUniqueWithoutTeacherInput = {
     where: ClassTeacherWhereUniqueInput
     update: XOR<ClassTeacherUpdateWithoutTeacherInput, ClassTeacherUncheckedUpdateWithoutTeacherInput>
@@ -77508,6 +79224,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -77555,6 +79272,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -77618,6 +79336,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -77665,6 +79384,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -77734,6 +79454,36 @@ export namespace Prisma {
 
   export type StudentWorkspaceProfileCreateManyWorkspaceInputEnvelope = {
     data: StudentWorkspaceProfileCreateManyWorkspaceInput | StudentWorkspaceProfileCreateManyWorkspaceInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type TeacherWorkspaceProfileCreateWithoutWorkspaceInput = {
+    id?: string
+    phone?: string | null
+    qualification?: string | null
+    experienceYears?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    User: UserCreateNestedOneWithoutTeacherProfilesInput
+  }
+
+  export type TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput = {
+    id?: string
+    userId: string
+    phone?: string | null
+    qualification?: string | null
+    experienceYears?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type TeacherWorkspaceProfileCreateOrConnectWithoutWorkspaceInput = {
+    where: TeacherWorkspaceProfileWhereUniqueInput
+    create: XOR<TeacherWorkspaceProfileCreateWithoutWorkspaceInput, TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput>
+  }
+
+  export type TeacherWorkspaceProfileCreateManyWorkspaceInputEnvelope = {
+    data: TeacherWorkspaceProfileCreateManyWorkspaceInput | TeacherWorkspaceProfileCreateManyWorkspaceInput[]
     skipDuplicates?: boolean
   }
 
@@ -78303,6 +80053,22 @@ export namespace Prisma {
     data: XOR<StudentWorkspaceProfileUpdateManyMutationInput, StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceInput>
   }
 
+  export type TeacherWorkspaceProfileUpsertWithWhereUniqueWithoutWorkspaceInput = {
+    where: TeacherWorkspaceProfileWhereUniqueInput
+    update: XOR<TeacherWorkspaceProfileUpdateWithoutWorkspaceInput, TeacherWorkspaceProfileUncheckedUpdateWithoutWorkspaceInput>
+    create: XOR<TeacherWorkspaceProfileCreateWithoutWorkspaceInput, TeacherWorkspaceProfileUncheckedCreateWithoutWorkspaceInput>
+  }
+
+  export type TeacherWorkspaceProfileUpdateWithWhereUniqueWithoutWorkspaceInput = {
+    where: TeacherWorkspaceProfileWhereUniqueInput
+    data: XOR<TeacherWorkspaceProfileUpdateWithoutWorkspaceInput, TeacherWorkspaceProfileUncheckedUpdateWithoutWorkspaceInput>
+  }
+
+  export type TeacherWorkspaceProfileUpdateManyWithWhereWithoutWorkspaceInput = {
+    where: TeacherWorkspaceProfileScalarWhereInput
+    data: XOR<TeacherWorkspaceProfileUpdateManyMutationInput, TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceInput>
+  }
+
   export type AssessmentAssignmentUpsertWithWhereUniqueWithoutWorkspaceInput = {
     where: AssessmentAssignmentWhereUniqueInput
     update: XOR<AssessmentAssignmentUpdateWithoutWorkspaceInput, AssessmentAssignmentUncheckedUpdateWithoutWorkspaceInput>
@@ -78622,6 +80388,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -78669,6 +80436,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -78716,6 +80484,7 @@ export namespace Prisma {
     semester?: string | null
     createdAt?: Date | string
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -78747,6 +80516,7 @@ export namespace Prisma {
     semester?: string | null
     createdAt?: Date | string
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -78799,6 +80569,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -78846,6 +80617,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -78899,6 +80671,7 @@ export namespace Prisma {
     semester?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -78930,6 +80703,7 @@ export namespace Prisma {
     semester?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -78966,6 +80740,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipCreateNestedManyWithoutUserInput
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -79013,6 +80788,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutUserInput
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -79060,6 +80836,7 @@ export namespace Prisma {
     semester?: string | null
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -79091,6 +80868,7 @@ export namespace Prisma {
     semester?: string | null
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -79143,6 +80921,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipUpdateManyWithoutUserNestedInput
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -79190,6 +80969,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutUserNestedInput
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -79243,6 +81023,7 @@ export namespace Prisma {
     semester?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -79274,6 +81055,359 @@ export namespace Prisma {
     semester?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
+    notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
+    classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
+    materials?: MaterialUncheckedUpdateManyWithoutWorkspaceNestedInput
+    questions?: QuestionUncheckedUpdateManyWithoutWorkspaceNestedInput
+    exams?: ExamUncheckedUpdateManyWithoutWorkspaceNestedInput
+    conversations?: ConversationUncheckedUpdateManyWithoutWorkspaceNestedInput
+    departments?: DepartmentUncheckedUpdateManyWithoutWorkspaceNestedInput
+    subjects?: SubjectUncheckedUpdateManyWithoutWorkspaceNestedInput
+    timetableSlots?: TimetableSlotUncheckedUpdateManyWithoutWorkspaceNestedInput
+    leaveRequests?: LeaveRequestUncheckedUpdateManyWithoutWorkspaceNestedInput
+    calendarEvents?: CalendarEventUncheckedUpdateManyWithoutWorkspaceNestedInput
+    results?: ResultUncheckedUpdateManyWithoutWorkspaceNestedInput
+    uploadedFiles?: UploadedFileUncheckedUpdateManyWithoutWorkspaceNestedInput
+  }
+
+  export type UserCreateWithoutTeacherProfilesInput = {
+    id: string
+    username?: string | null
+    name: string
+    email: string
+    passwordHash?: string | null
+    role?: string
+    isActive?: boolean
+    status?: string
+    workspaceId?: string | null
+    mode?: string | null
+    firstLogin?: boolean
+    notificationPrefs?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    deletedAt?: Date | string | null
+    attempts?: AssessmentAttemptCreateNestedManyWithoutUserInput
+    student?: StudentCreateNestedOneWithoutUserInput
+    memberships?: WorkspaceMembershipCreateNestedManyWithoutUserInput
+    studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
+    parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
+    studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
+    classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
+    attendances?: AttendanceCreateNestedManyWithoutStudentInput
+    markedAttendances?: AttendanceCreateNestedManyWithoutMarkedByInput
+    updatedAttendances?: AttendanceCreateNestedManyWithoutUpdatedByInput
+    schoolAssignments?: AssignmentCreateNestedManyWithoutCreatorInput
+    feedbacks?: AssignmentFeedbackCreateNestedManyWithoutCreatorInput
+    submissions?: AssignmentSubmissionCreateNestedManyWithoutStudentInput
+    reviewedSubmissions?: AssignmentSubmissionCreateNestedManyWithoutReviewedByInput
+    rubrics?: RubricCreateNestedManyWithoutCreatedByInput
+    materials?: MaterialCreateNestedManyWithoutUploadedByInput
+    questions?: QuestionCreateNestedManyWithoutCreatedByInput
+    exams?: ExamCreateNestedManyWithoutCreatedByInput
+    examAttempts?: ExamAttemptCreateNestedManyWithoutStudentInput
+    conversationLinks?: ConversationParticipantCreateNestedManyWithoutUserInput
+    sentMessages?: MessageCreateNestedManyWithoutSenderInput
+    schoolLogs?: SchoolLogCreateNestedManyWithoutUserInput
+    results?: ResultCreateNestedManyWithoutStudentInput
+    teacherSubjects?: TeacherSubjectCreateNestedManyWithoutTeacherInput
+    timetableSlots?: TimetableSlotCreateNestedManyWithoutTeacherInput
+    leaveRequests?: LeaveRequestCreateNestedManyWithoutRequesterInput
+    reviewedLeaveRequests?: LeaveRequestCreateNestedManyWithoutReviewedByInput
+    calendarEvents?: CalendarEventCreateNestedManyWithoutCreatedByInput
+    refreshTokens?: RefreshTokenCreateNestedManyWithoutUserInput
+    uploadedFiles?: UploadedFileCreateNestedManyWithoutUploadedByInput
+  }
+
+  export type UserUncheckedCreateWithoutTeacherProfilesInput = {
+    id: string
+    username?: string | null
+    name: string
+    email: string
+    passwordHash?: string | null
+    role?: string
+    isActive?: boolean
+    status?: string
+    workspaceId?: string | null
+    mode?: string | null
+    firstLogin?: boolean
+    notificationPrefs?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    deletedAt?: Date | string | null
+    attempts?: AssessmentAttemptUncheckedCreateNestedManyWithoutUserInput
+    student?: StudentUncheckedCreateNestedOneWithoutUserInput
+    memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutUserInput
+    studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
+    parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
+    studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
+    classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
+    attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
+    markedAttendances?: AttendanceUncheckedCreateNestedManyWithoutMarkedByInput
+    updatedAttendances?: AttendanceUncheckedCreateNestedManyWithoutUpdatedByInput
+    schoolAssignments?: AssignmentUncheckedCreateNestedManyWithoutCreatorInput
+    feedbacks?: AssignmentFeedbackUncheckedCreateNestedManyWithoutCreatorInput
+    submissions?: AssignmentSubmissionUncheckedCreateNestedManyWithoutStudentInput
+    reviewedSubmissions?: AssignmentSubmissionUncheckedCreateNestedManyWithoutReviewedByInput
+    rubrics?: RubricUncheckedCreateNestedManyWithoutCreatedByInput
+    materials?: MaterialUncheckedCreateNestedManyWithoutUploadedByInput
+    questions?: QuestionUncheckedCreateNestedManyWithoutCreatedByInput
+    exams?: ExamUncheckedCreateNestedManyWithoutCreatedByInput
+    examAttempts?: ExamAttemptUncheckedCreateNestedManyWithoutStudentInput
+    conversationLinks?: ConversationParticipantUncheckedCreateNestedManyWithoutUserInput
+    sentMessages?: MessageUncheckedCreateNestedManyWithoutSenderInput
+    schoolLogs?: SchoolLogUncheckedCreateNestedManyWithoutUserInput
+    results?: ResultUncheckedCreateNestedManyWithoutStudentInput
+    teacherSubjects?: TeacherSubjectUncheckedCreateNestedManyWithoutTeacherInput
+    timetableSlots?: TimetableSlotUncheckedCreateNestedManyWithoutTeacherInput
+    leaveRequests?: LeaveRequestUncheckedCreateNestedManyWithoutRequesterInput
+    reviewedLeaveRequests?: LeaveRequestUncheckedCreateNestedManyWithoutReviewedByInput
+    calendarEvents?: CalendarEventUncheckedCreateNestedManyWithoutCreatedByInput
+    refreshTokens?: RefreshTokenUncheckedCreateNestedManyWithoutUserInput
+    uploadedFiles?: UploadedFileUncheckedCreateNestedManyWithoutUploadedByInput
+  }
+
+  export type UserCreateOrConnectWithoutTeacherProfilesInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutTeacherProfilesInput, UserUncheckedCreateWithoutTeacherProfilesInput>
+  }
+
+  export type WorkspaceCreateWithoutTeacherProfilesInput = {
+    id: string
+    name: string
+    createdBy?: string | null
+    principalId?: string | null
+    status?: string | null
+    institutionType?: string | null
+    address?: string | null
+    contactNumber?: string | null
+    contactEmail?: string | null
+    academicYear?: string | null
+    term?: string | null
+    semester?: string | null
+    createdAt?: Date | string
+    memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
+    studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
+    notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
+    classes?: ClassCreateNestedManyWithoutWorkspaceInput
+    materials?: MaterialCreateNestedManyWithoutWorkspaceInput
+    questions?: QuestionCreateNestedManyWithoutWorkspaceInput
+    exams?: ExamCreateNestedManyWithoutWorkspaceInput
+    conversations?: ConversationCreateNestedManyWithoutWorkspaceInput
+    departments?: DepartmentCreateNestedManyWithoutWorkspaceInput
+    subjects?: SubjectCreateNestedManyWithoutWorkspaceInput
+    timetableSlots?: TimetableSlotCreateNestedManyWithoutWorkspaceInput
+    leaveRequests?: LeaveRequestCreateNestedManyWithoutWorkspaceInput
+    calendarEvents?: CalendarEventCreateNestedManyWithoutWorkspaceInput
+    results?: ResultCreateNestedManyWithoutWorkspaceInput
+    uploadedFiles?: UploadedFileCreateNestedManyWithoutWorkspaceInput
+  }
+
+  export type WorkspaceUncheckedCreateWithoutTeacherProfilesInput = {
+    id: string
+    name: string
+    createdBy?: string | null
+    principalId?: string | null
+    status?: string | null
+    institutionType?: string | null
+    address?: string | null
+    contactNumber?: string | null
+    contactEmail?: string | null
+    academicYear?: string | null
+    term?: string | null
+    semester?: string | null
+    createdAt?: Date | string
+    memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
+    studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
+    notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
+    classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
+    materials?: MaterialUncheckedCreateNestedManyWithoutWorkspaceInput
+    questions?: QuestionUncheckedCreateNestedManyWithoutWorkspaceInput
+    exams?: ExamUncheckedCreateNestedManyWithoutWorkspaceInput
+    conversations?: ConversationUncheckedCreateNestedManyWithoutWorkspaceInput
+    departments?: DepartmentUncheckedCreateNestedManyWithoutWorkspaceInput
+    subjects?: SubjectUncheckedCreateNestedManyWithoutWorkspaceInput
+    timetableSlots?: TimetableSlotUncheckedCreateNestedManyWithoutWorkspaceInput
+    leaveRequests?: LeaveRequestUncheckedCreateNestedManyWithoutWorkspaceInput
+    calendarEvents?: CalendarEventUncheckedCreateNestedManyWithoutWorkspaceInput
+    results?: ResultUncheckedCreateNestedManyWithoutWorkspaceInput
+    uploadedFiles?: UploadedFileUncheckedCreateNestedManyWithoutWorkspaceInput
+  }
+
+  export type WorkspaceCreateOrConnectWithoutTeacherProfilesInput = {
+    where: WorkspaceWhereUniqueInput
+    create: XOR<WorkspaceCreateWithoutTeacherProfilesInput, WorkspaceUncheckedCreateWithoutTeacherProfilesInput>
+  }
+
+  export type UserUpsertWithoutTeacherProfilesInput = {
+    update: XOR<UserUpdateWithoutTeacherProfilesInput, UserUncheckedUpdateWithoutTeacherProfilesInput>
+    create: XOR<UserCreateWithoutTeacherProfilesInput, UserUncheckedCreateWithoutTeacherProfilesInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutTeacherProfilesInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutTeacherProfilesInput, UserUncheckedUpdateWithoutTeacherProfilesInput>
+  }
+
+  export type UserUpdateWithoutTeacherProfilesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    status?: StringFieldUpdateOperationsInput | string
+    workspaceId?: NullableStringFieldUpdateOperationsInput | string | null
+    mode?: NullableStringFieldUpdateOperationsInput | string | null
+    firstLogin?: BoolFieldUpdateOperationsInput | boolean
+    notificationPrefs?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    attempts?: AssessmentAttemptUpdateManyWithoutUserNestedInput
+    student?: StudentUpdateOneWithoutUserNestedInput
+    memberships?: WorkspaceMembershipUpdateManyWithoutUserNestedInput
+    studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
+    parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
+    studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
+    classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
+    attendances?: AttendanceUpdateManyWithoutStudentNestedInput
+    markedAttendances?: AttendanceUpdateManyWithoutMarkedByNestedInput
+    updatedAttendances?: AttendanceUpdateManyWithoutUpdatedByNestedInput
+    schoolAssignments?: AssignmentUpdateManyWithoutCreatorNestedInput
+    feedbacks?: AssignmentFeedbackUpdateManyWithoutCreatorNestedInput
+    submissions?: AssignmentSubmissionUpdateManyWithoutStudentNestedInput
+    reviewedSubmissions?: AssignmentSubmissionUpdateManyWithoutReviewedByNestedInput
+    rubrics?: RubricUpdateManyWithoutCreatedByNestedInput
+    materials?: MaterialUpdateManyWithoutUploadedByNestedInput
+    questions?: QuestionUpdateManyWithoutCreatedByNestedInput
+    exams?: ExamUpdateManyWithoutCreatedByNestedInput
+    examAttempts?: ExamAttemptUpdateManyWithoutStudentNestedInput
+    conversationLinks?: ConversationParticipantUpdateManyWithoutUserNestedInput
+    sentMessages?: MessageUpdateManyWithoutSenderNestedInput
+    schoolLogs?: SchoolLogUpdateManyWithoutUserNestedInput
+    results?: ResultUpdateManyWithoutStudentNestedInput
+    teacherSubjects?: TeacherSubjectUpdateManyWithoutTeacherNestedInput
+    timetableSlots?: TimetableSlotUpdateManyWithoutTeacherNestedInput
+    leaveRequests?: LeaveRequestUpdateManyWithoutRequesterNestedInput
+    reviewedLeaveRequests?: LeaveRequestUpdateManyWithoutReviewedByNestedInput
+    calendarEvents?: CalendarEventUpdateManyWithoutCreatedByNestedInput
+    refreshTokens?: RefreshTokenUpdateManyWithoutUserNestedInput
+    uploadedFiles?: UploadedFileUpdateManyWithoutUploadedByNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutTeacherProfilesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    username?: NullableStringFieldUpdateOperationsInput | string | null
+    name?: StringFieldUpdateOperationsInput | string
+    email?: StringFieldUpdateOperationsInput | string
+    passwordHash?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: StringFieldUpdateOperationsInput | string
+    isActive?: BoolFieldUpdateOperationsInput | boolean
+    status?: StringFieldUpdateOperationsInput | string
+    workspaceId?: NullableStringFieldUpdateOperationsInput | string | null
+    mode?: NullableStringFieldUpdateOperationsInput | string | null
+    firstLogin?: BoolFieldUpdateOperationsInput | boolean
+    notificationPrefs?: NullableJsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    attempts?: AssessmentAttemptUncheckedUpdateManyWithoutUserNestedInput
+    student?: StudentUncheckedUpdateOneWithoutUserNestedInput
+    memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutUserNestedInput
+    studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
+    parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
+    studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
+    classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
+    attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
+    markedAttendances?: AttendanceUncheckedUpdateManyWithoutMarkedByNestedInput
+    updatedAttendances?: AttendanceUncheckedUpdateManyWithoutUpdatedByNestedInput
+    schoolAssignments?: AssignmentUncheckedUpdateManyWithoutCreatorNestedInput
+    feedbacks?: AssignmentFeedbackUncheckedUpdateManyWithoutCreatorNestedInput
+    submissions?: AssignmentSubmissionUncheckedUpdateManyWithoutStudentNestedInput
+    reviewedSubmissions?: AssignmentSubmissionUncheckedUpdateManyWithoutReviewedByNestedInput
+    rubrics?: RubricUncheckedUpdateManyWithoutCreatedByNestedInput
+    materials?: MaterialUncheckedUpdateManyWithoutUploadedByNestedInput
+    questions?: QuestionUncheckedUpdateManyWithoutCreatedByNestedInput
+    exams?: ExamUncheckedUpdateManyWithoutCreatedByNestedInput
+    examAttempts?: ExamAttemptUncheckedUpdateManyWithoutStudentNestedInput
+    conversationLinks?: ConversationParticipantUncheckedUpdateManyWithoutUserNestedInput
+    sentMessages?: MessageUncheckedUpdateManyWithoutSenderNestedInput
+    schoolLogs?: SchoolLogUncheckedUpdateManyWithoutUserNestedInput
+    results?: ResultUncheckedUpdateManyWithoutStudentNestedInput
+    teacherSubjects?: TeacherSubjectUncheckedUpdateManyWithoutTeacherNestedInput
+    timetableSlots?: TimetableSlotUncheckedUpdateManyWithoutTeacherNestedInput
+    leaveRequests?: LeaveRequestUncheckedUpdateManyWithoutRequesterNestedInput
+    reviewedLeaveRequests?: LeaveRequestUncheckedUpdateManyWithoutReviewedByNestedInput
+    calendarEvents?: CalendarEventUncheckedUpdateManyWithoutCreatedByNestedInput
+    refreshTokens?: RefreshTokenUncheckedUpdateManyWithoutUserNestedInput
+    uploadedFiles?: UploadedFileUncheckedUpdateManyWithoutUploadedByNestedInput
+  }
+
+  export type WorkspaceUpsertWithoutTeacherProfilesInput = {
+    update: XOR<WorkspaceUpdateWithoutTeacherProfilesInput, WorkspaceUncheckedUpdateWithoutTeacherProfilesInput>
+    create: XOR<WorkspaceCreateWithoutTeacherProfilesInput, WorkspaceUncheckedCreateWithoutTeacherProfilesInput>
+    where?: WorkspaceWhereInput
+  }
+
+  export type WorkspaceUpdateToOneWithWhereWithoutTeacherProfilesInput = {
+    where?: WorkspaceWhereInput
+    data: XOR<WorkspaceUpdateWithoutTeacherProfilesInput, WorkspaceUncheckedUpdateWithoutTeacherProfilesInput>
+  }
+
+  export type WorkspaceUpdateWithoutTeacherProfilesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    principalId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    institutionType?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    contactNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    contactEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    academicYear?: NullableStringFieldUpdateOperationsInput | string | null
+    term?: NullableStringFieldUpdateOperationsInput | string | null
+    semester?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
+    studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
+    notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
+    classes?: ClassUpdateManyWithoutWorkspaceNestedInput
+    materials?: MaterialUpdateManyWithoutWorkspaceNestedInput
+    questions?: QuestionUpdateManyWithoutWorkspaceNestedInput
+    exams?: ExamUpdateManyWithoutWorkspaceNestedInput
+    conversations?: ConversationUpdateManyWithoutWorkspaceNestedInput
+    departments?: DepartmentUpdateManyWithoutWorkspaceNestedInput
+    subjects?: SubjectUpdateManyWithoutWorkspaceNestedInput
+    timetableSlots?: TimetableSlotUpdateManyWithoutWorkspaceNestedInput
+    leaveRequests?: LeaveRequestUpdateManyWithoutWorkspaceNestedInput
+    calendarEvents?: CalendarEventUpdateManyWithoutWorkspaceNestedInput
+    results?: ResultUpdateManyWithoutWorkspaceNestedInput
+    uploadedFiles?: UploadedFileUpdateManyWithoutWorkspaceNestedInput
+  }
+
+  export type WorkspaceUncheckedUpdateWithoutTeacherProfilesInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    principalId?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: NullableStringFieldUpdateOperationsInput | string | null
+    institutionType?: NullableStringFieldUpdateOperationsInput | string | null
+    address?: NullableStringFieldUpdateOperationsInput | string | null
+    contactNumber?: NullableStringFieldUpdateOperationsInput | string | null
+    contactEmail?: NullableStringFieldUpdateOperationsInput | string | null
+    academicYear?: NullableStringFieldUpdateOperationsInput | string | null
+    term?: NullableStringFieldUpdateOperationsInput | string | null
+    semester?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
+    studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -79306,6 +81440,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -79337,6 +81472,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -79411,6 +81547,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -79458,6 +81595,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -79582,6 +81720,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -79613,6 +81752,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -79699,6 +81839,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -79746,6 +81887,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -80112,6 +82254,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -80159,6 +82302,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -80309,6 +82453,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -80356,6 +82501,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -80697,6 +82843,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
     materials?: MaterialCreateNestedManyWithoutWorkspaceInput
@@ -80728,6 +82875,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
     materials?: MaterialUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -80848,6 +82996,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
     materials?: MaterialUpdateManyWithoutWorkspaceNestedInput
@@ -80879,6 +83028,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
     materials?: MaterialUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -80930,6 +83080,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -80977,6 +83128,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -81084,6 +83236,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -81131,6 +83284,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -81254,6 +83408,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -81301,6 +83456,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -81456,6 +83612,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -81503,6 +83660,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -81746,6 +83904,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -81777,6 +83936,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -81872,6 +84032,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -81903,6 +84064,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -81992,6 +84154,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -82039,6 +84202,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -82129,6 +84293,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -82176,6 +84341,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -82244,6 +84410,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -82291,6 +84458,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -82381,6 +84549,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -82428,6 +84597,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -82470,6 +84640,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
     materials?: MaterialCreateNestedManyWithoutWorkspaceInput
@@ -82501,6 +84672,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
     materials?: MaterialUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -82548,6 +84720,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
     materials?: MaterialUpdateManyWithoutWorkspaceNestedInput
@@ -82579,6 +84752,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
     materials?: MaterialUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -82610,6 +84784,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -82641,6 +84816,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -82682,6 +84858,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -82729,6 +84906,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -82787,6 +84965,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -82818,6 +84997,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -82865,6 +85045,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -82912,6 +85093,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -82958,6 +85140,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipCreateNestedManyWithoutUserInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -83005,6 +85188,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutUserInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -83057,6 +85241,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipCreateNestedManyWithoutUserInput
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -83104,6 +85289,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutUserInput
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -83167,6 +85353,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipUpdateManyWithoutUserNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -83214,6 +85401,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutUserNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -83272,6 +85460,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipUpdateManyWithoutUserNestedInput
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -83319,6 +85508,7 @@ export namespace Prisma {
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutUserNestedInput
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -83362,6 +85552,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     materials?: MaterialCreateNestedManyWithoutWorkspaceInput
@@ -83393,6 +85584,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     materials?: MaterialUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -83725,6 +85917,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     materials?: MaterialUpdateManyWithoutWorkspaceNestedInput
@@ -83756,6 +85949,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     materials?: MaterialUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -83926,6 +86120,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -83957,6 +86152,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -84072,6 +86268,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -84103,6 +86300,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -84166,6 +86364,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -84197,6 +86396,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -84325,6 +86525,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -84356,6 +86557,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -84451,6 +86653,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -84498,6 +86701,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -84586,6 +86790,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -84633,6 +86838,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -84744,6 +86950,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
     markedAttendances?: AttendanceCreateNestedManyWithoutMarkedByInput
@@ -84791,6 +86998,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
     markedAttendances?: AttendanceUncheckedCreateNestedManyWithoutMarkedByInput
@@ -84893,6 +87101,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
     markedAttendances?: AttendanceUpdateManyWithoutMarkedByNestedInput
@@ -84940,6 +87149,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
     markedAttendances?: AttendanceUncheckedUpdateManyWithoutMarkedByNestedInput
@@ -85020,6 +87230,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
     markedAttendances?: AttendanceCreateNestedManyWithoutMarkedByInput
@@ -85067,6 +87278,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
     markedAttendances?: AttendanceUncheckedCreateNestedManyWithoutMarkedByInput
@@ -85169,6 +87381,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
     markedAttendances?: AttendanceUpdateManyWithoutMarkedByNestedInput
@@ -85216,6 +87429,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
     markedAttendances?: AttendanceUncheckedUpdateManyWithoutMarkedByNestedInput
@@ -85296,6 +87510,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     markedAttendances?: AttendanceCreateNestedManyWithoutMarkedByInput
@@ -85343,6 +87558,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     markedAttendances?: AttendanceUncheckedCreateNestedManyWithoutMarkedByInput
@@ -85395,6 +87611,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -85442,6 +87659,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -85494,6 +87712,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -85541,6 +87760,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -85643,6 +87863,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     markedAttendances?: AttendanceUpdateManyWithoutMarkedByNestedInput
@@ -85690,6 +87911,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     markedAttendances?: AttendanceUncheckedUpdateManyWithoutMarkedByNestedInput
@@ -85748,6 +87970,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -85795,6 +88018,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -85853,6 +88077,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -85900,6 +88125,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -85980,6 +88206,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -86027,6 +88254,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -86224,6 +88452,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -86271,6 +88500,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -86420,6 +88650,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -86467,6 +88698,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -86605,6 +88837,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -86652,6 +88885,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -87015,6 +89249,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -87062,6 +89297,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -87174,6 +89410,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -87221,6 +89458,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -87311,6 +89549,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -87358,6 +89597,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -87410,6 +89650,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -87457,6 +89698,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -87595,6 +89837,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -87642,6 +89885,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -87700,6 +89944,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -87747,6 +89992,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -87805,6 +90051,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -87836,6 +90083,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -87877,6 +90125,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -87924,6 +90173,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -88038,6 +90288,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -88069,6 +90320,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -88116,6 +90368,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -88163,6 +90416,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -88237,6 +90491,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -88268,6 +90523,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -88342,6 +90598,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -88389,6 +90646,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -88474,6 +90732,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -88505,6 +90764,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -88591,6 +90851,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -88638,6 +90899,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -88713,6 +90975,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -88744,6 +91007,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -88785,6 +91049,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -88832,6 +91097,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -88931,6 +91197,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -88962,6 +91229,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -89009,6 +91277,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -89056,6 +91325,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -89150,6 +91420,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -89197,6 +91468,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -89260,6 +91532,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -89307,6 +91580,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -89349,6 +91623,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -89380,6 +91655,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -89421,6 +91697,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -89468,6 +91745,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -89520,6 +91798,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -89567,6 +91846,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -89625,6 +91905,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -89656,6 +91937,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -89703,6 +91985,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -89750,6 +92033,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -89808,6 +92092,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -89855,6 +92140,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -89902,6 +92188,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -89949,6 +92236,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -89996,6 +92284,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -90027,6 +92316,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -90079,6 +92369,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -90126,6 +92417,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -90179,6 +92471,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -90210,6 +92503,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -90241,6 +92535,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationCreateNestedManyWithoutWorkspaceInput
     classes?: ClassCreateNestedManyWithoutWorkspaceInput
@@ -90272,6 +92567,7 @@ export namespace Prisma {
     createdAt?: Date | string
     memberships?: WorkspaceMembershipUncheckedCreateNestedManyWithoutWorkspaceInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutWorkspaceInput
     assignments?: AssessmentAssignmentUncheckedCreateNestedManyWithoutWorkspaceInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutWorkspaceInput
     classes?: ClassUncheckedCreateNestedManyWithoutWorkspaceInput
@@ -90371,6 +92667,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentCreateNestedManyWithoutStudentInput
     attendances?: AttendanceCreateNestedManyWithoutStudentInput
@@ -90418,6 +92715,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutStudentInput
     parentLinks?: ParentStudentLinkUncheckedCreateNestedManyWithoutParentInput
     studentProfiles?: StudentWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedCreateNestedManyWithoutUserInput
     classTeachers?: ClassTeacherUncheckedCreateNestedManyWithoutTeacherInput
     classStudents?: ClassStudentUncheckedCreateNestedManyWithoutStudentInput
     attendances?: AttendanceUncheckedCreateNestedManyWithoutStudentInput
@@ -90476,6 +92774,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUpdateManyWithoutWorkspaceNestedInput
@@ -90507,6 +92806,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberships?: WorkspaceMembershipUncheckedUpdateManyWithoutWorkspaceNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceNestedInput
     assignments?: AssessmentAssignmentUncheckedUpdateManyWithoutWorkspaceNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutWorkspaceNestedInput
     classes?: ClassUncheckedUpdateManyWithoutWorkspaceNestedInput
@@ -90624,6 +92924,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUpdateManyWithoutStudentNestedInput
@@ -90671,6 +92972,7 @@ export namespace Prisma {
     studentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutStudentNestedInput
     parentLinks?: ParentStudentLinkUncheckedUpdateManyWithoutParentNestedInput
     studentProfiles?: StudentWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
+    teacherProfiles?: TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserNestedInput
     classTeachers?: ClassTeacherUncheckedUpdateManyWithoutTeacherNestedInput
     classStudents?: ClassStudentUncheckedUpdateManyWithoutStudentNestedInput
     attendances?: AttendanceUncheckedUpdateManyWithoutStudentNestedInput
@@ -90748,6 +93050,16 @@ export namespace Prisma {
     id?: string
     workspaceId: string
     metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type TeacherWorkspaceProfileCreateManyUserInput = {
+    id?: string
+    workspaceId: string
+    phone?: string | null
+    qualification?: string | null
+    experienceYears?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type ClassTeacherCreateManyTeacherInput = {
@@ -91214,6 +93526,36 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     workspaceId?: StringFieldUpdateOperationsInput | string
     metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type TeacherWorkspaceProfileUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    qualification?: NullableStringFieldUpdateOperationsInput | string | null
+    experienceYears?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    Workspace?: WorkspaceUpdateOneRequiredWithoutTeacherProfilesNestedInput
+  }
+
+  export type TeacherWorkspaceProfileUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    workspaceId?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    qualification?: NullableStringFieldUpdateOperationsInput | string | null
+    experienceYears?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TeacherWorkspaceProfileUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    workspaceId?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    qualification?: NullableStringFieldUpdateOperationsInput | string | null
+    experienceYears?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type ClassTeacherUpdateWithoutTeacherInput = {
@@ -92168,6 +94510,16 @@ export namespace Prisma {
     metadata?: NullableJsonNullValueInput | InputJsonValue
   }
 
+  export type TeacherWorkspaceProfileCreateManyWorkspaceInput = {
+    id?: string
+    userId: string
+    phone?: string | null
+    qualification?: string | null
+    experienceYears?: number | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type AssessmentAssignmentCreateManyWorkspaceInput = {
     id?: string
     testId: string
@@ -92383,6 +94735,36 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     metadata?: NullableJsonNullValueInput | InputJsonValue
+  }
+
+  export type TeacherWorkspaceProfileUpdateWithoutWorkspaceInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    qualification?: NullableStringFieldUpdateOperationsInput | string | null
+    experienceYears?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    User?: UserUpdateOneRequiredWithoutTeacherProfilesNestedInput
+  }
+
+  export type TeacherWorkspaceProfileUncheckedUpdateWithoutWorkspaceInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    qualification?: NullableStringFieldUpdateOperationsInput | string | null
+    experienceYears?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type TeacherWorkspaceProfileUncheckedUpdateManyWithoutWorkspaceInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    userId?: StringFieldUpdateOperationsInput | string
+    phone?: NullableStringFieldUpdateOperationsInput | string | null
+    qualification?: NullableStringFieldUpdateOperationsInput | string | null
+    experienceYears?: NullableIntFieldUpdateOperationsInput | number | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type AssessmentAssignmentUpdateWithoutWorkspaceInput = {

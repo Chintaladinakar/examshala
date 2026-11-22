@@ -194,3 +194,26 @@ export function logDeveloperError(err: unknown, context?: Record<string, unknown
   // Keep technical details out of the UI; log for developers only.
   console.error('[AppError]', context ?? {}, err);
 }
+
+/**
+ * Prefers the server's own message for a 4xx response.
+ *
+ * The API answers client errors with something precise and already written for
+ * a person ("A user with this email already exists", "Subject already exists"),
+ * which is more useful than a generic fallback. Anything else — a network
+ * failure, a timeout, a 5xx — falls back to the friendly text, because those
+ * messages are for developers.
+ */
+export function serverErrorMessage(err: unknown, action: ErrorAction): string {
+  if (
+    err instanceof AppError &&
+    err.kind === 'http' &&
+    err.status &&
+    err.status >= 400 &&
+    err.status < 500 &&
+    err.message
+  ) {
+    return err.message;
+  }
+  return getUserFriendlyErrorMessage(err, { action });
+}

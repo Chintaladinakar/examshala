@@ -1,42 +1,74 @@
 import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireSchoolAuth, requireTeacherOrPrincipal } from '@/lib/school/authz';
+import { requireSchoolAuth, requirePrincipal, requireUser } from '@/lib/school/authz';
 import { jsonOk, jsonError, mapAuthzError } from '@/lib/school/http';
 
-export async function GET() {
+const DECISION_ACTIONS = ['join_request_approved', 'join_request_rejected'];
+
+/**
+ * Admission requests for this workspace. By default only the pending queue,
+ * which is what the dashboard counts; `?history=1` adds the requests that have
+ * already been decided.
+ *
+ * An admission request is an `Invite` row with status `PENDING_APPROVAL`; a
+ * plain platform invitation is an `Invite` row with status `PENDING`, so only
+ * the former belongs here. A decided request keeps no decision timestamp of
+ * its own, so the history is matched against the school log entries written
+ * when it was approved or rejected.
+ */
+export async function GET(req: NextRequest) {
   try {
     const ctx = await requireSchoolAuth();
-    // Only Principal or Teachers can check requests, but Principal evaluates them
-    const { isPrincipal } = requireTeacherOrPrincipal(ctx);
+    requirePrincipal(ctx);
 
-    // Fetch all pending join requests (Invite status = 'PENDING_APPROVAL')
-    const invites = await prisma.invite.findMany({
-      where: {
-        workspaceId: ctx.workspaceId,
-        status: 'PENDING_APPROVAL',
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const withHistory = new URL(req.url).searchParams.get('history') === '1';
 
-    // Map email to actual users in the database to fetch their names
-    const emails = invites.map((i: any) => i.email);
+    const [pending, decided] = await Promise.all([
+      prisma.invite.findMany({
+        where: { workspaceId: ctx.workspaceId, status: 'PENDING_APPROVAL' },
+        orderBy: { createdAt: 'desc' },
+      }),
+      withHistory
+        ? prisma.invite.findMany({
+            where: { workspaceId: ctx.workspaceId, status: { in: ['ACCEPTED', 'REJECTED'] } },
+            orderBy: { createdAt: 'desc' },
+            take: 100,
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const logs = decided.length
+      ? await prisma.schoolLog.findMany({
+          where: { entityId: { in: decided.map((i) => i.id) }, actionType: { in: DECISION_ACTIONS } },
+          orderBy: { timestamp: 'desc' },
+          select: { entityId: true, actionType: true, timestamp: true },
+        })
+      : [];
+    const decisionByInvite = new Map<string, { actionType: string; timestamp: Date }>();
+    for (const log of logs) {
+      if (!decisionByInvite.has(log.entityId)) decisionByInvite.set(log.entityId, log);
+    }
+
+    // An accepted invitation that never went through this queue was a direct
+    // invitation, not an admission request, so it stays out of the history.
+    const history = decided.filter((i) => decisionByInvite.has(i.id) || i.status === 'REJECTED');
+
+    const invites = [...pending, ...history];
     const users = await prisma.user.findMany({
-      where: { email: { in: emails } },
+      where: { email: { in: invites.map((i) => i.email) } },
       select: { id: true, name: true, email: true },
     });
-    const userMap = new Map(users.map((u: any) => [u.email, u]));
+    const userMap = new Map(users.map((u) => [u.email, u]));
 
-    const data = invites.map((i: any) => {
-      const u = userMap.get(i.email);
-      return {
-        id: i.id,
-        name: u?.name || 'Academic Applicant',
-        email: i.email,
-        requestedRole: i.role || 'Tutor',
-        requestDate: i.createdAt,
-        status: 'Pending Approval',
-      };
-    });
+    const data = invites.map((i) => ({
+      id: i.id,
+      name: userMap.get(i.email)?.name ?? null,
+      email: i.email,
+      requestedRole: (i.role || 'tutor').toLowerCase() === 'student' ? 'student' : 'teacher',
+      requestDate: i.createdAt,
+      status: i.status === 'PENDING_APPROVAL' ? 'pending' : i.status === 'ACCEPTED' ? 'approved' : 'rejected',
+      decidedAt: decisionByInvite.get(i.id)?.timestamp ?? null,
+    }));
 
     return jsonOk(data);
   } catch (err) {
@@ -46,7 +78,11 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const ctx = await requireSchoolAuth();
+    // Asking to join an institution is what someone does *before* they have a
+    // workspace, so this cannot use requireSchoolAuth: that throws
+    // NO_WORKSPACE and rejected every request this endpoint exists to serve.
+    // Only the requester's identity and role are needed below.
+    const ctx = await requireUser();
 
     const body = (await req.json()) as {
       joinCode: string;
@@ -169,7 +205,9 @@ export async function POST(req: NextRequest) {
 export async function PATCH(req: NextRequest) {
   try {
     const ctx = await requireSchoolAuth();
-    requireTeacherOrPrincipal(ctx);
+    // Approving a request moves an account into this workspace and sets its
+    // role, so only the principal may decide one.
+    requirePrincipal(ctx);
 
     const body = (await req.json()) as {
       requestId: string;
@@ -183,6 +221,9 @@ export async function PATCH(req: NextRequest) {
     if (!invite || invite.workspaceId !== ctx.workspaceId) {
       return jsonError('NOT_FOUND', 'Join request not found in your workspace.');
     }
+    if (invite.status !== 'PENDING_APPROVAL') {
+      return jsonError('BAD_REQUEST', 'This request has already been decided.');
+    }
 
     const applicant = await prisma.user.findUnique({
       where: { email: invite.email },
@@ -192,45 +233,45 @@ export async function PATCH(req: NextRequest) {
     if (!applicant) return jsonError('NOT_FOUND', 'Applicant profile not found.');
 
     if (action === 'approve') {
-      // 1. Establish workspace membership
-      await prisma.workspaceMembership.upsert({
-        where: {
-          userId_workspaceId: {
+      const isStudent = invite.role.toLowerCase() === 'student';
+
+      // Membership, workspace link and invite status move together: a partial
+      // approval would leave the applicant in a workspace they cannot use.
+      await prisma.$transaction([
+        prisma.workspaceMembership.upsert({
+          where: {
+            userId_workspaceId: {
+              userId: applicant.id,
+              workspaceId: ctx.workspaceId,
+            },
+          },
+          create: {
             userId: applicant.id,
             workspaceId: ctx.workspaceId,
+            role: isStudent ? 'student' : 'tutor',
           },
-        },
-        create: {
-          userId: applicant.id,
-          workspaceId: ctx.workspaceId,
-          role: invite.role.toLowerCase() === 'student' ? 'student' : 'tutor', // Default role Tutor or Student
-        },
-        update: {},
-      });
-
-      // 2. Link user workspace context
-      await prisma.user.update({
-        where: { id: applicant.id },
-        data: {
-          workspaceId: ctx.workspaceId,
-          role: invite.role.toLowerCase() === 'student' ? 'student' : 'teacher', // default role
-        },
-      });
-
-      // 3. Mark invite as accepted
-      await prisma.invite.update({
-        where: { id: requestId },
-        data: { status: 'ACCEPTED' },
-      });
-
-      await prisma.schoolLog.create({
-        data: {
-          actionType: 'join_request_approved',
-          entityId: requestId,
-          role: ctx.role,
-          userId: ctx.userId,
-        },
-      });
+          update: {},
+        }),
+        prisma.user.update({
+          where: { id: applicant.id },
+          data: {
+            workspaceId: ctx.workspaceId,
+            role: isStudent ? 'student' : 'teacher',
+          },
+        }),
+        prisma.invite.update({
+          where: { id: requestId },
+          data: { status: 'ACCEPTED' },
+        }),
+        prisma.schoolLog.create({
+          data: {
+            actionType: 'join_request_approved',
+            entityId: requestId,
+            role: ctx.role,
+            userId: ctx.userId,
+          },
+        }),
+      ]);
 
       // Notify applicant
       await prisma.notification.create({
@@ -244,28 +285,30 @@ export async function PATCH(req: NextRequest) {
         },
       });
 
-      return jsonOk({ success: true, status: 'APPROVED' });
+      return jsonOk({ id: requestId, status: 'approved' });
     }
 
     if (action === 'reject') {
-      await prisma.invite.update({
-        where: { id: requestId },
-        data: { status: 'REJECTED' },
-      });
-
-      await prisma.schoolLog.create({
-        data: {
-          actionType: 'join_request_rejected',
-          entityId: requestId,
-          role: ctx.role,
-          userId: ctx.userId,
-        },
-      });
+      await prisma.$transaction([
+        prisma.invite.update({
+          where: { id: requestId },
+          data: { status: 'REJECTED' },
+        }),
+        prisma.schoolLog.create({
+          data: {
+            actionType: 'join_request_rejected',
+            entityId: requestId,
+            role: ctx.role,
+            userId: ctx.userId,
+          },
+        }),
+      ]);
 
       // Notify applicant
       await prisma.notification.create({
         data: {
           userId: applicant.id,
+          workspaceId: ctx.workspaceId,
           type: 'join_request_rejected',
           title: 'Join Request Rejected',
           message: 'Your request to join the workspace has been rejected by the Principal.',
@@ -273,7 +316,7 @@ export async function PATCH(req: NextRequest) {
         },
       });
 
-      return jsonOk({ success: true, status: 'REJECTED' });
+      return jsonOk({ id: requestId, status: 'rejected' });
     }
 
     return jsonError('BAD_REQUEST', 'Unknown action');

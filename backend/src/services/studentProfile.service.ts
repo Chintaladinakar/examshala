@@ -9,21 +9,10 @@ export const getStudentProfile = async (studentId: string, workspaceIdContext?: 
   });
 
   if (!user) {
-    // Return a mock fallback profile to prevent page crash in dev / testing
-    return {
-      studentId: studentId,
-      fullName: 'Student User',
-      rollNumber: 'R-101',
-      className: 'Class 10',
-      section: 'A',
-      academicYear: '2025-2026',
-      email: 'student@edusphere.com',
-      mobileNumber: '+1 234-567-8900',
-      parentName: 'Parent User',
-      parentMobile: '+1 987-654-3210',
-      profilePhoto: '',
-      totalAssessmentsAttempted: 0
-    };
+    // A missing user is a real error, not something to paper over. This used to
+    // return an invented profile ("R-101", "+1 234-567-8900", "Parent User"),
+    // which a student then saw as their own details.
+    throw { status: 404, code: 'USER_NOT_FOUND', message: 'Student not found' };
   }
 
   // Active class of the student
@@ -75,18 +64,21 @@ export const getStudentProfile = async (studentId: string, workspaceIdContext?: 
 
   const metadata = (workspaceProfile?.metadata as any) || {};
 
+  // Anything the school has not recorded stays null, so the client can say
+  // "Not set". These fields previously fell back to invented sample values that
+  // were indistinguishable from the student's own data.
   return {
     studentId: user.id,
     fullName: user.name,
-    rollNumber: metadata.rollNumber || "R-101",
-    className: classStudent?.Class?.name || metadata.className || "Class 10",
-    section: metadata.section || "A",
-    academicYear: metadata.academicYear || "2025-2026",
+    rollNumber: metadata.rollNumber ?? null,
+    className: classStudent?.Class?.name ?? metadata.className ?? null,
+    section: metadata.section ?? null,
+    academicYear: metadata.academicYear ?? null,
     email: user.email,
-    mobileNumber: metadata.mobileNumber || "+1 234-567-8900",
-    parentName: metadata.parentName || "John Doe Sr.",
-    parentMobile: metadata.parentMobile || "+1 987-654-3210",
-    profilePhoto: metadata.profilePhoto || "",
+    mobileNumber: metadata.mobileNumber ?? null,
+    parentName: metadata.parentName ?? null,
+    parentMobile: metadata.parentMobile ?? null,
+    profilePhoto: metadata.profilePhoto ?? null,
     totalAssessmentsAttempted
   };
 };
@@ -175,7 +167,33 @@ export const updateNotificationSettings = async (studentId: string, workspaceIdC
   return workspaceProfile.metadata;
 };
 
+/** Accepted image types and the largest decoded size a stored photo may reach. */
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const PHOTO_MAX_BYTES = 1024 * 1024; // 1 MB decoded
+
+/**
+ * Validates an incoming profile photo. It is stored as a data URL, so without
+ * this any string at all could be written into the profile and served back to
+ * other users as an image source.
+ */
+function assertValidPhotoDataUrl(value: string): void {
+  const match = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(value.trim());
+  if (!match) {
+    throw { status: 400, code: 'INVALID_IMAGE', message: 'The photo must be a base64 image.' };
+  }
+  const [, mime, base64] = match;
+  if (!PHOTO_TYPES.includes(mime.toLowerCase())) {
+    throw { status: 415, code: 'UNSUPPORTED_IMAGE', message: 'Use a JPG, PNG or WebP image.' };
+  }
+  // 4 base64 characters encode 3 bytes.
+  const bytes = Math.floor((base64.length * 3) / 4);
+  if (bytes > PHOTO_MAX_BYTES) {
+    throw { status: 413, code: 'IMAGE_TOO_LARGE', message: 'That image is too large. Use one under 1 MB.' };
+  }
+}
+
 export const updateProfilePhoto = async (studentId: string, workspaceIdContext: string | undefined, profilePhoto: string) => {
+  assertValidPhotoDataUrl(profilePhoto);
   let workspaceId = workspaceIdContext;
   if (!workspaceId) {
     const membership = await prisma.workspaceMembership.findFirst({
