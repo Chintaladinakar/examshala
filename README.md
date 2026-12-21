@@ -38,7 +38,7 @@ npm run dev                   # http://localhost:5000
 # 2. Frontend, in a second terminal
 cd frontend
 npm install
-cp .env.example .env.local    # fill in DBPOST_uri, JWT_SECRET, NEXT_PUBLIC_API_BASE_URL
+cp .env.example .env.local    # fill in DATABASE_URL, JWT_SECRET, NEXT_PUBLIC_API_BASE_URL
 npx prisma generate
 npm run dev                   # http://localhost:3000
 ```

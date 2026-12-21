@@ -10,6 +10,6 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: env("DBPOST_uri"),
+    url: env("DATABASE_URL"),
   },
 });

@@ -9,7 +9,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DBPOST_uri")
+  url      = env("DATABASE_URL")
 }
 
 model User {

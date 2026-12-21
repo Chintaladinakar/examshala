@@ -46,7 +46,7 @@ Technical constraints:
 - Frontend is Next.js 16 (App Router, React 19, Tailwind 4) in `frontend/`; backend is Express 5 and Prisma 7 on PostgreSQL (Neon) in `backend/`. Deployed together on Vercel.
 - The browser talks only to the Next.js origin. Route handlers under `src/app/api/` either proxy to Express with the HttpOnly session cookie or query Postgres directly via Prisma. **All existing API routes, request and response shapes, and cookie names are fixed; the redesign changes views, not contracts.**
 - Role to home: student `/studentdashboard`, teacher `/tutordashboard`, principal `/principledashboard` (plus teacher mode), org_admin `/admin`. Access rules live in `src/proxy.ts` and `src/lib/auth.ts`.
-- No .env files are committed. Live verification requires DATABASE_URL (backend), DBPOST_uri (frontend Prisma), Redis and SMTP values from the owner.
+- No .env files are committed. Both services use DATABASE_URL; live verification also requires the shared JWT_SECRET and any configured Redis or SMTP values.
 
 Terminology: *workspace* is an institution; *principal* is the workspace owner; *tutor* and *teacher* are the same role; *attempt* is one student's sitting of an exam; *join request* is an admission request.
 

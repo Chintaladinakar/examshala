@@ -11,9 +11,9 @@ declare global {
 // (see backend/src/lib/prisma.ts) — capping it here keeps the frontend's direct DB access from
 // being the thing that exhausts the connection ceiling under load.
 function scopedDatasourceUrl(): string | undefined {
-  // Matches the env var this app's own prisma/schema.prisma datasource actually reads
-  // (`env("DBPOST_uri")`) — not DATABASE_URL, which is the backend's variable.
-  const raw = process.env.DBPOST_uri;
+  // Both services use the same database connection setting. Keeping this as
+  // DATABASE_URL avoids a stale frontend-only URL after a database migration.
+  const raw = process.env.DATABASE_URL;
   if (!raw) return undefined;
   try {
     const url = new URL(raw);
