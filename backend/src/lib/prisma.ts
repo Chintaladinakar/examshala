@@ -2,6 +2,7 @@ import { Pool } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma';
 import { getCurrentWorkspaceId } from './tenantContext';
+import logger from './logger';
 
 // pg defaults to a pool size of 10 with no cap otherwise coming from DATABASE_URL. That's fine
 // for one instance, but at N horizontally-scaled backend instances it's N*10 connections
@@ -13,6 +14,17 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   max: Number(process.env.DB_POOL_MAX) || 10,
   idleTimeoutMillis: 30_000,
+});
+
+// node-postgres requires an 'error' listener on the pool. A client sitting idle in the pool is
+// still connected to a live backend, so it emits here when that connection dies — and on a
+// serverless host that is the normal case, not an edge case: the function is frozen between
+// invocations while Neon closes the connections it was holding. An EventEmitter with no 'error'
+// listener terminates the process, which on Vercel means an invocation that returns no response
+// at all (status 0, no log line, ~2s) instead of an error the caller can act on. The pool
+// discards the broken client either way; this just keeps the process alive to say so.
+pool.on('error', (err) => {
+  logger.error({ err }, '[db] Idle client error — pool discarded the client');
 });
 
 const adapter = new PrismaPg(pool);

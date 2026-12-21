@@ -1,4 +1,5 @@
 import { Queue, Worker, type Processor, type ConnectionOptions } from 'bullmq';
+import logger from './logger';
 
 const REDIS_URL = process.env.REDIS_URL;
 
@@ -45,14 +46,20 @@ const DEFAULT_JOB_OPTIONS = {
 export function getQueue(name: QueueName): Queue | null {
   if (!connection) return null;
   if (!queues.has(name)) {
-    queues.set(name, new Queue(name, { connection, defaultJobOptions: DEFAULT_JOB_OPTIONS }));
+    const queue = new Queue(name, { connection, defaultJobOptions: DEFAULT_JOB_OPTIONS });
+    // Like the raw ioredis client (see lib/redis.ts), a BullMQ queue emits 'error' on its own
+    // connection trouble; unlistened, that ends the process rather than the job.
+    queue.on('error', (err) => logger.error({ err, queue: name }, '[queue] Queue error'));
+    queues.set(name, queue);
   }
   return queues.get(name)!;
 }
 
 export function registerWorker<T = unknown>(name: QueueName, processor: Processor<T>): Worker<T> | null {
   if (!connection) return null;
-  return new Worker<T>(name, processor, { connection });
+  const worker = new Worker<T>(name, processor, { connection });
+  worker.on('error', (err) => logger.error({ err, queue: name }, '[queue] Worker error'));
+  return worker;
 }
 
 /**

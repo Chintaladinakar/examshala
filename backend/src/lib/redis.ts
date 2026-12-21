@@ -10,6 +10,14 @@ export const redis: Redis | null = REDIS_URL
   ? new Redis(REDIS_URL, { maxRetriesPerRequest: 3, lazyConnect: true })
   : null;
 
+// ioredis is an EventEmitter that emits 'error' on every failed connection and retry, on its
+// own schedule rather than from the await below — so the try/catch in ensureRedisConnected
+// cannot see them, and with no listener here a Redis outage would take the whole process down.
+// Redis is declared optional infrastructure, so it must degrade quietly instead.
+redis?.on('error', (err) => {
+  logger.error({ err }, '[redis] Client error — caching/queues degraded');
+});
+
 let connectionAttempted = false;
 
 export async function ensureRedisConnected(): Promise<Redis | null> {

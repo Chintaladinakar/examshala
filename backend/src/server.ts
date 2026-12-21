@@ -20,6 +20,20 @@ import messageRoutes from './routes/messages.routes';
 import notificationRoutes from './routes/notifications.routes';
 import superadminRoutes from './routes/superadmin.routes';
 
+// A crash that reaches here has already escaped every request-scoped try/catch — an 'error'
+// event with no listener, or a promise nobody awaited. Node's default is to print to stderr and
+// exit, which on a serverless host produces an invocation with no status and no explanation.
+// Log it as structured JSON first so the next one is diagnosable, then keep Node's behaviour:
+// the process state is unknown after an uncaught exception, so the platform should replace it.
+process.on('unhandledRejection', (reason) => {
+  logger.error({ err: reason }, 'Unhandled promise rejection');
+});
+
+process.on('uncaughtException', (err) => {
+  logger.fatal({ err }, 'Uncaught exception — exiting');
+  process.exit(1);
+});
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -132,6 +146,20 @@ app.get('/api/health/ready', async (_req, res) => {
   }
 
   res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not_ready', checks });
+});
+
+// Express's built-in handler replies to an unhandled route error with an HTML page. Every
+// caller here speaks JSON — frontend/src/lib/school/backend-proxy.ts parses the body and reads
+// `code`/`message` off it — so answer in the shape the rest of the API uses. Registered after
+// all routes, and it takes four arguments: that is how Express recognises an error handler.
+app.use((err: Error, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  logger.error({ err, method: req.method, url: req.originalUrl }, 'Unhandled route error');
+  if (res.headersSent) return;
+  res.status(500).json({
+    success: false,
+    code: 'SERVER_ERROR',
+    message: 'Internal server error',
+  });
 });
 
 // Start server
