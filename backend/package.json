@@ -1,11 +1,12 @@
 {
   "name": "backend",
   "version": "1.0.0",
+  "type": "commonjs",
   "description": "EDUsphere Backend API",
   "main": "dist/server.js",
   "scripts": {
     "dev": "nodemon --exec ts-node src/server.ts",
-    "build": "prisma generate && tsc && node -e \"const fs=require('fs'); const path=require('path'); const src='src/generated/prisma'; const dest='dist/generated/prisma'; fs.rmSync(dest,{recursive:true,force:true}); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.cpSync(src,dest,{recursive:true});\"",
+    "compile": "prisma generate && tsc && node -e \"const fs=require('fs'); const path=require('path'); const src='src/generated/prisma'; const dest='dist/generated/prisma'; fs.rmSync(dest,{recursive:true,force:true}); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.cpSync(src,dest,{recursive:true});\"",
     "postinstall": "prisma generate",
     "start": "node dist/server.js",
     "prisma:generate": "npx prisma generate",
