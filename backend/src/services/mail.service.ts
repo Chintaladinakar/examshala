@@ -14,12 +14,20 @@ type InviteEmailInput = {
   temporaryPassword: string;
 };
 
+// Resend rejects a send outright (403) until the sending domain is verified in the Resend
+// dashboard, so which address this app sends from is deployment configuration, not a constant:
+// a deployment whose domain isn't verified yet can point MAIL_FROM at Resend's own
+// onboarding@resend.dev, which needs no DNS but only delivers to the Resend account's own
+// address. MAIL_REPLY_TO was already configurable; this makes the pair consistent.
+const DEFAULT_MAIL_FROM = 'noreply@edusphere.dcbuilds.in';
+
 function getMailConfig() {
   const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.MAIL_FROM?.trim() || DEFAULT_MAIL_FROM;
   const replyTo = process.env.MAIL_REPLY_TO?.trim() || undefined;
   const appUrl = process.env.APP_URL || 'http://localhost:3000';
 
-  return { apiKey, replyTo, appUrl };
+  return { apiKey, from, replyTo, appUrl };
 }
 
 export function isMailConfigured(): boolean {
@@ -27,7 +35,7 @@ export function isMailConfigured(): boolean {
 }
 
 export async function sendMail(input: SendMailInput): Promise<void> {
-  const { apiKey, replyTo } = getMailConfig();
+  const { apiKey, from, replyTo } = getMailConfig();
   if (!apiKey) throw new Error('RESEND_API_KEY is not configured');
 
   const response = await fetch('https://api.resend.com/emails', {
@@ -38,7 +46,7 @@ export async function sendMail(input: SendMailInput): Promise<void> {
     },
     signal: AbortSignal.timeout(15_000),
     body: JSON.stringify({
-      from: 'noreply@edusphere.dcbuilds.in',
+      from,
       to: Array.isArray(input.to) ? input.to : [input.to],
       subject: input.subject,
       html: input.html,
