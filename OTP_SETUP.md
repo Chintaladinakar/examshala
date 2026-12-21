@@ -223,7 +223,7 @@ curl -X POST http://localhost:5000/api/auth/verify-signup-otp \
 ✅ **Rate Limiting:** Max 5 attempts, then 12-hour block
 ✅ **Time-based Expiry:** OTPs expire after 5 minutes
 ✅ **Secure Generation:** Cryptographically random alphanumeric codes
-✅ **Email Verification:** Sent via Gmail SMTP
+✅ **Email Verification:** Sent via Resend
 ✅ **OTP Type Validation:** Can't use signup OTP for password reset
 ✅ **Email Uniqueness:** One OTP per email address at a time
 

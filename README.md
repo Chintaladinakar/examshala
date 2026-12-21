@@ -100,7 +100,7 @@ examshala/
 │       ├── components/
 │       ├── hooks/
 │       └── lib/
-├── GMAIL_SETUP.md
+├── RESEND_SETUP.md
 ├── OTP_SETUP.md
 └── vercel.json
 ```
@@ -112,7 +112,7 @@ Route groups in parentheses do not appear in URLs. They exist so every screen in
 Both are optional; the app degrades cleanly without them.
 
 - **Redis** (`REDIS_URL`) backs rate limiting shared across instances and the notification queue. Without it, rate limits are per-process and notifications are sent inline.
-- **Gmail SMTP** (`GMAIL_USER`, `GMAIL_APP_PASSWORD`; see `GMAIL_SETUP.md`) delivers one-time codes and invitations. Without it, outside production the code is written to the server log and returned to the client so the flow stays usable; in production a missing or failing mail account is reported as its own error rather than a generic failure.
+- **Resend** (`RESEND_API_KEY`; see `RESEND_SETUP.md`) delivers one-time codes, password reset links, and invitations from `noreply@edusphere.dcbuilds.in`. Verify the sending domain in Resend before use. Without an API key, local development keeps its existing OTP fallback; production reports mail failures.
 
 ## Contributing
 

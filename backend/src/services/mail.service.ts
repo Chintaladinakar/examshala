@@ -1,5 +1,3 @@
-import nodemailer from 'nodemailer';
-
 type SendMailInput = {
   to: string | string[];
   subject: string;
@@ -16,60 +14,43 @@ type InviteEmailInput = {
   temporaryPassword: string;
 };
 
-let transporter: nodemailer.Transporter | null = null;
-
 function getMailConfig() {
-  const gmailUser = process.env.GMAIL_USER;
-  const gmailPassword = process.env.GMAIL_APP_PASSWORD;
-  const from = process.env.MAIL_FROM || gmailUser || 'noreply@examshala.com';
-  const replyTo = process.env.MAIL_REPLY_TO || from;
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const replyTo = process.env.MAIL_REPLY_TO?.trim() || undefined;
   const appUrl = process.env.APP_URL || 'http://localhost:3000';
 
-  return { gmailUser, gmailPassword, from, replyTo, appUrl };
-}
-
-function getTransporter() {
-  if (transporter) return transporter;
-
-  const { gmailUser, gmailPassword } = getMailConfig();
-
-  if (!gmailUser || !gmailPassword) {
-    throw new Error('Gmail credentials (GMAIL_USER and GMAIL_APP_PASSWORD) are not configured');
-  }
-
-  transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: {
-      user: gmailUser,
-      pass: gmailPassword,
-    },
-  });
-
-  return transporter;
+  return { apiKey, replyTo, appUrl };
 }
 
 export function isMailConfigured(): boolean {
-  const { gmailUser, gmailPassword } = getMailConfig();
-  return Boolean(gmailUser && gmailPassword);
+  return Boolean(getMailConfig().apiKey);
 }
 
 export async function sendMail(input: SendMailInput): Promise<void> {
-  const { from } = getMailConfig();
-  const transporter = getTransporter();
+  const { apiKey, replyTo } = getMailConfig();
+  if (!apiKey) throw new Error('RESEND_API_KEY is not configured');
 
-  await transporter.sendMail({
-    from,
-    to: Array.isArray(input.to) ? input.to.join(', ') : input.to,
-    subject: input.subject,
-    html: input.html,
-    text: input.text,
-    replyTo: input.replyTo,
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
     headers: {
-      'X-Priority': '3',
-      'X-Mailer': 'EDUsphere',
-      'List-Unsubscribe': '<mailto:support@examshala.com?subject=unsubscribe>',
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
     },
+    signal: AbortSignal.timeout(15_000),
+    body: JSON.stringify({
+      from: 'noreply@edusphere.dcbuilds.in',
+      to: Array.isArray(input.to) ? input.to : [input.to],
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
+      ...(input.replyTo || replyTo ? { reply_to: input.replyTo || replyTo } : {}),
+    }),
   });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null) as { message?: string } | null;
+    throw new Error(`Resend email failed (${response.status}): ${error?.message || response.statusText}`);
+  }
 }
 
 export async function sendOTPEmail(email: string, otp: string, purpose: 'SIGNUP' | 'PASSWORD_RESET'): Promise<void> {

@@ -19,7 +19,6 @@
   "dependencies": {
     "@prisma/adapter-pg": "^7.7.0",
     "@prisma/client": "^7.7.0",
-    "@types/nodemailer": "^8.0.1",
     "bcryptjs": "^3.0.3",
     "bullmq": "^6.0.3",
     "cookie-parser": "^1.4.7",
@@ -30,7 +29,6 @@
     "ioredis": "^6.0.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.2.0",
-    "nodemailer": "^9.0.3",
     "pg": "^8.20.0",
     "pino": "^10.3.1",
     "pino-http": "^11.0.0",
