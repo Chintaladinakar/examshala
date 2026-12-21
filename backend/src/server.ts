@@ -23,6 +23,28 @@ import superadminRoutes from './routes/superadmin.routes';
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Vercel routes public traffic to this service through a top-level rewrite (see vercel.json)
+// and hands the function the ORIGINAL url, mount prefix included: a browser request for
+// /_/backend/api/auth/login arrives here as /_/backend/api/auth/login, not /api/auth/login.
+// Express matches on the url it is given, so every route below would 404 behind the rewrite.
+// Strip the prefix before anything else runs. Running directly (npm run dev, or any host that
+// serves this app at the root) sees no prefix and this is a no-op; SERVICE_PATH_PREFIX='' turns
+// it off entirely.
+const SERVICE_PATH_PREFIX = (process.env.SERVICE_PATH_PREFIX ?? '/_/backend').replace(/\/+$/, '');
+
+if (SERVICE_PATH_PREFIX) {
+  app.use((req, _res, next) => {
+    if (req.url === SERVICE_PATH_PREFIX) {
+      req.url = '/';
+    } else if (req.url.startsWith(`${SERVICE_PATH_PREFIX}/`)) {
+      req.url = req.url.slice(SERVICE_PATH_PREFIX.length);
+    } else if (req.url.startsWith(`${SERVICE_PATH_PREFIX}?`)) {
+      req.url = `/${req.url.slice(SERVICE_PATH_PREFIX.length)}`;
+    }
+    next();
+  });
+}
+
 // Middleware
 // Restrict CORS to the configured frontend origin only.
 // Set FRONTEND_URL in .env to the domain that hosts the client (e.g. https://examshala.com).

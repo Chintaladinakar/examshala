@@ -1,15 +1,18 @@
 {
-  "experimentalServices": {
+  "services": {
     "frontend": {
-      "root": "frontend",
-      "routePrefix": "/",
+      "root": "frontend/",
       "framework": "nextjs"
     },
     "backend": {
-      "root": "backend",
-      "routePrefix": "/_/backend",
+      "root": "backend/",
       "framework": "express",
       "entrypoint": "src/server.ts"
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/_/backend", "destination": { "service": "backend" } },
+    { "source": "/_/backend/(.*)", "destination": { "service": "backend" } },
+    { "source": "/(.*)", "destination": { "service": "frontend" } }
+  ]
 }
