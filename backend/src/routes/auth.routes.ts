@@ -13,16 +13,19 @@ import {
   requestPasswordResetOTPController,
   verifyPasswordResetOTPController
 } from '../controllers/auth.controller';
-import { authRateLimiter, otpRequestRateLimiter } from '../middleware/rateLimit.middleware';
+import { authIpRateLimiter, authRateLimiter, otpRequestRateLimiter } from '../middleware/rateLimit.middleware';
 import { protect } from '../middleware/auth.middleware';
 
 const router = Router();
 
-router.post('/signup', authRateLimiter, signupController);
-router.post('/signin', authRateLimiter, signinController);
-router.post('/reset-password', authRateLimiter, resetPasswordController);
-router.post('/forgot-password', authRateLimiter, forgotPasswordController);
-router.post('/reset-password-with-token', authRateLimiter, resetPasswordWithTokenController);
+// Two limiters on the credential endpoints: a per-account counter that stops a
+// single account being brute-forced, and a looser per-address ceiling that
+// stops one network working through many accounts. Both count failures only.
+router.post('/signup', authIpRateLimiter, authRateLimiter, signupController);
+router.post('/signin', authIpRateLimiter, authRateLimiter, signinController);
+router.post('/reset-password', authIpRateLimiter, authRateLimiter, resetPasswordController);
+router.post('/forgot-password', authIpRateLimiter, authRateLimiter, forgotPasswordController);
+router.post('/reset-password-with-token', authIpRateLimiter, authRateLimiter, resetPasswordWithTokenController);
 router.post('/refresh', authRateLimiter, refreshTokenController);
 router.post('/logout', logoutController);
 router.post('/logout-all', protect, logoutAllController);

@@ -1,74 +1,30 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { requireSchoolAuth } from '@/lib/school/authz';
+import { jsonError, jsonOk, mapAuthzError } from '@/lib/school/http';
+import { getStudentResultDetail } from '@/lib/results-service';
 
-const mockResults = [
-  {
-    id: "mock-1",
-    subject: "Mathematics",
-    score: 85,
-    totalMarks: 100,
-    percentage: 85.0,
-    grade: "A",
-    status: "Passed",
-    rank: 4,
-    feedback: "Excellent work on trigonometry and calculus theorems.",
-    createdAt: new Date('2026-05-10T10:00:00Z').toISOString()
-  },
-  {
-    id: "mock-2",
-    subject: "Physics",
-    score: 94,
-    totalMarks: 100,
-    percentage: 94.0,
-    grade: "A+",
-    status: "Passed",
-    rank: 1,
-    feedback: "Exceptional visual problem solving in mechanics.",
-    createdAt: new Date('2026-05-15T14:30:00Z').toISOString()
-  }
-];
+const AUTHZ_ERRORS = ['UNAUTHORIZED', 'FORBIDDEN', 'NO_WORKSPACE', 'WORKSPACE_SUSPENDED'];
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
+/**
+ * GET /api/results/:id
+ *
+ * One result belonging to the signed-in student. A result owned by anyone else
+ * answers 404, exactly like a result that does not exist, so the endpoint
+ * cannot be used to probe for other students' ids.
+ */
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const result = await prisma.result.findUnique({
-      where: { id },
-    });
+    const ctx = await requireSchoolAuth();
 
+    const result = await getStudentResultDetail(ctx.userId, id, ctx.workspaceId || undefined);
     if (!result) {
-      // Fallback lookup in seeded mock results
-      const mockMatch = mockResults.find(m => m.id === id);
-      if (mockMatch) {
-        return NextResponse.json({
-          success: true,
-          data: mockMatch,
-        });
-      }
-
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Result not found',
-        },
-        { status: 404 }
-      );
+      return jsonError('NOT_FOUND', 'This result was not found.', 404);
     }
 
-    return NextResponse.json({
-      success: true,
-      data: result,
-    });
-  } catch (error: any) {
+    return jsonOk(result);
+  } catch (error) {
+    if (error instanceof Error && AUTHZ_ERRORS.includes(error.message)) return mapAuthzError(error);
     console.error('[API_RESULT_BY_ID_ERROR]', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: error.message || 'Failed to fetch result by ID',
-      },
-      { status: 500 }
-    );
+    return jsonError('RESULT_FAILED', 'This result could not be loaded.', 500);
   }
 }

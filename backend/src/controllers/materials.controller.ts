@@ -11,9 +11,15 @@ async function loadRequestingUser(req: AuthRequest) {
   return prisma.user.findUnique({ where: { id: userId } });
 }
 
+function isStudentRole(role: string): boolean {
+  return role.toLowerCase() === 'student';
+}
+
 async function getScopedClassIds(user: { id: string; workspaceId: string | null; role: string }) {
-  const isPrincipal = user.role.toLowerCase() === 'principal';
-  const isTeacher = user.role.toLowerCase() === 'teacher';
+  const role = user.role.toLowerCase();
+  const isPrincipal = role === 'principal';
+  const isTeacher = role === 'teacher' || role === 'tutor';
+
   if (isTeacher && !isPrincipal) {
     const links = await prisma.classTeacher.findMany({
       where: { teacherId: user.id, Class: { workspaceId: user.workspaceId! } },
@@ -21,7 +27,54 @@ async function getScopedClassIds(user: { id: string; workspaceId: string | null;
     });
     return links.map((l) => l.classId);
   }
+
+  if (isStudentRole(role)) {
+    // A student sees only their own classes. This previously fell through to
+    // the unrestricted branch below, so every student received every material
+    // in the workspace, including other classes' files.
+    const links = await prisma.classStudent.findMany({
+      where: { studentId: user.id, Class: { workspaceId: user.workspaceId! } },
+      select: { classId: true },
+    });
+    return links.map((l) => l.classId);
+  }
+
   return null; // null = no class restriction (principal sees all workspace classes)
+}
+
+/**
+ * What a student is allowed to see: published material, and scheduled material
+ * whose time has come. Drafts and hidden material are the uploader's own, and
+ * were previously returned to students along with everything else.
+ */
+function studentVisibilityFilter() {
+  return {
+    OR: [
+      { visibility: 'published' },
+      { visibility: 'scheduled', scheduledAt: { lte: new Date() } },
+    ],
+  };
+}
+
+/** The same rule as the list, applied to one row the student asked for by id. */
+async function studentMaySeeMaterial(
+  user: { id: string; workspaceId: string | null },
+  material: { classId: string | null; visibility: string; scheduledAt: Date | null; workspaceId: string }
+): Promise<boolean> {
+  if (material.workspaceId !== user.workspaceId) return false;
+
+  const released =
+    material.visibility === 'published' ||
+    (material.visibility === 'scheduled' && !!material.scheduledAt && material.scheduledAt <= new Date());
+  if (!released) return false;
+
+  if (material.classId === null) return true;
+
+  const link = await prisma.classStudent.findFirst({
+    where: { studentId: user.id, classId: material.classId },
+    select: { id: true },
+  });
+  return !!link;
 }
 
 export const getMaterials = async (req: AuthRequest, res: Response): Promise<void> => {
@@ -41,7 +94,16 @@ export const getMaterials = async (req: AuthRequest, res: Response): Promise<voi
     const scopedClassIds = await getScopedClassIds(user);
 
     const whereClause: any = { workspaceId: user.workspaceId };
-    if (scopedClassIds) {
+    const studentRequest = isStudentRole(user.role);
+
+    if (studentRequest) {
+      // Their own classes, or material shared with the whole workspace, and
+      // only what has actually been published to them.
+      whereClause.AND = [
+        { OR: [{ classId: { in: scopedClassIds ?? [] } }, { classId: null }] },
+        studentVisibilityFilter(),
+      ];
+    } else if (scopedClassIds) {
       // A teacher sees materials they uploaded, plus anything scoped to one of their classes.
       whereClause.OR = [{ uploadedByUserId: user.id }, { classId: { in: scopedClassIds } }, { classId: null, uploadedByUserId: user.id }];
     }
@@ -63,6 +125,9 @@ export const getMaterials = async (req: AuthRequest, res: Response): Promise<voi
         include: {
           UploadedBy: { select: { id: true, name: true } },
           Class: { select: { id: true, name: true } },
+          // Without the stored file the list cannot show a real size or type,
+          // only the kind the uploader picked.
+          UploadedFile: { select: { originalName: true, mimeType: true, sizeBytes: true } },
         },
       }),
       prisma.material.count({ where: whereClause }),
@@ -89,6 +154,13 @@ export const getMaterialDetails = async (req: AuthRequest, res: Response): Promi
     const { id } = req.params;
     const existing = await prisma.material.findUnique({ where: { id: id as string } });
     if (!existing || existing.workspaceId !== user.workspaceId) {
+      res.status(404).json({ success: false, message: 'Material not found.' });
+      return;
+    }
+
+    // The list is scoped for a student; reaching one by id has to be too,
+    // or the scoping is only a filter on the way out.
+    if (isStudentRole(user.role) && !(await studentMaySeeMaterial(user, existing))) {
       res.status(404).json({ success: false, message: 'Material not found.' });
       return;
     }
@@ -306,6 +378,13 @@ export const trackDownload = async (req: AuthRequest, res: Response): Promise<vo
       return;
     }
 
+    // The list is scoped for a student; reaching one by id has to be too,
+    // or the scoping is only a filter on the way out.
+    if (isStudentRole(user.role) && !(await studentMaySeeMaterial(user, existing))) {
+      res.status(404).json({ success: false, message: 'Material not found.' });
+      return;
+    }
+
     const material = await prisma.material.update({
       where: { id: id as string },
       data: { downloadCount: { increment: 1 } },
@@ -333,6 +412,20 @@ export const streamMaterialFile = async (req: AuthRequest, res: Response): Promi
     if (!file || file.workspaceId !== user.workspaceId) {
       res.status(404).json({ success: false, message: 'File not found.' });
       return;
+    }
+
+    // This is the only route that serves the bytes, so it carries the same
+    // check as the list and the detail. Scoping those alone would leave the
+    // file itself readable by id to anyone in the workspace.
+    if (isStudentRole(user.role)) {
+      const material = await prisma.material.findFirst({
+        where: { uploadedFileId: file.id },
+        select: { classId: true, visibility: true, scheduledAt: true, workspaceId: true },
+      });
+      if (!material || !(await studentMaySeeMaterial(user, material))) {
+        res.status(404).json({ success: false, message: 'File not found.' });
+        return;
+      }
     }
 
     res.setHeader('Content-Type', file.mimeType);

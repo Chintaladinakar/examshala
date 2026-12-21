@@ -8,6 +8,8 @@ const router = Router();
 router.use(protect);
 
 router.get('/', controller.getQuestions);
+// Declared before the `/:id` handlers so "count" is never read as an id.
+router.get('/count', controller.getQuestionCount);
 router.post('/', controller.createQuestion);
 router.post('/bulk-import', controller.bulkImportQuestions);
 router.patch('/:id', controller.updateQuestion);

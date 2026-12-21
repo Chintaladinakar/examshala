@@ -107,9 +107,19 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
   }
 };
 
+/**
+ * Restricts a route to the given roles.
+ *
+ * The comparison is case-insensitive on purpose: `User.role` is a free-text
+ * column that has accumulated both cases over time (signup and the seed script
+ * write `org_admin`, while the admin invite screen used to write `ORG_ADMIN`),
+ * and a case-sensitive check here silently locked every administrator out of
+ * the whole `/api/admin` surface.
+ */
 export const authorizeRoles = (...roles: string[]) => {
+  const allowed = new Set(roles.map((r) => r.toLowerCase()));
   return (req: AuthRequest, res: Response, next: NextFunction): void => {
-    if (!req.user || !roles.includes(req.user.role)) {
+    if (!req.user || !allowed.has(String(req.user.role ?? '').toLowerCase())) {
       res.status(403).json({
         success: false,
         code: 'FORBIDDEN',

@@ -186,7 +186,12 @@ export const getAnnouncements = async (req: AuthRequest, res: Response) => {
       return;
     }
 
-    const where: any = { workspaceId, type: 'announcement' };
+    // `isRead` on an announcement row means archived by its author, not read by
+    // a recipient: only the author can set it (see notifications.controller),
+    // and the personal notification list excludes announcements entirely.
+    // Without this filter, archiving hid the notice from the principal's own
+    // list while every student kept seeing it.
+    const where: any = { workspaceId, type: 'announcement', isRead: false };
     if (search) {
       where.OR = [
         { title: { contains: search, mode: 'insensitive' } },
@@ -259,6 +264,9 @@ export const getGlobalSearch = async (req: AuthRequest, res: Response) => {
           workspaceId,
           classId: { in: classIds },
           title: { contains: q, ...insensitive },
+          // Students may only find exams their teacher has published. A draft
+          // exam used to appear in search and then fail to open.
+          status: 'published',
         },
         select: { id: true, title: true, examType: true },
         take: 10,
@@ -342,7 +350,14 @@ export const getLeaderboard = async (req: AuthRequest, res: Response) => {
 
     const myRank = rankings.find((r) => r.studentId === studentId) || null;
 
-    res.json({ success: true, data: { rankings: rankings.slice(0, 20), myRank } });
+    // Show the top 20, and append the signed-in student when they placed below
+    // it: otherwise their own rank is reported with no row to see it in.
+    const top = rankings.slice(0, 20);
+    if (myRank && !top.some((r) => r.studentId === studentId)) {
+      top.push(myRank);
+    }
+
+    res.json({ success: true, data: { rankings: top, myRank } });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -363,13 +378,39 @@ export const getSubjects = async (req: AuthRequest, res: Response) => {
 
     const departmentIds = Array.from(new Set(classes.map((c) => c.departmentId).filter((id): id is string => !!id)));
 
-    if (departmentIds.length === 0) {
+    // A class's department does not cover everything the class is actually
+    // taught: a Science class with English and History periods was missing both
+    // subjects here. Union the department's subjects with the ones that appear
+    // on the class's own timetable.
+    const classIdList = classes.map((c) => c.id);
+    const timetabledSubjectIds = classIdList.length
+      ? Array.from(
+          new Set(
+            (
+              await prisma.timetableSlot.findMany({
+                where: { classId: { in: classIdList }, subjectId: { not: null } },
+                select: { subjectId: true },
+                distinct: ['subjectId'],
+              })
+            )
+              .map((s) => s.subjectId)
+              .filter((id): id is string => !!id)
+          )
+        )
+      : [];
+
+    if (departmentIds.length === 0 && timetabledSubjectIds.length === 0) {
       res.json({ success: true, data: [] });
       return;
     }
 
     const subjects = await prisma.subject.findMany({
-      where: { departmentId: { in: departmentIds } },
+      where: {
+        OR: [
+          ...(departmentIds.length ? [{ departmentId: { in: departmentIds } }] : []),
+          ...(timetabledSubjectIds.length ? [{ id: { in: timetabledSubjectIds } }] : []),
+        ],
+      },
       include: {
         teachers: { include: { Teacher: { select: { id: true, name: true, email: true } } } },
       },

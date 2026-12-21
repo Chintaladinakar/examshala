@@ -1,954 +1,764 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { fetchJson } from '@/lib/api';
+import * as React from 'react';
+import { MoreHorizontal, Pencil, RotateCw, Trash2, UserMinus, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
+import { SendInviteDialog } from '@/components/admin/invite-dialog';
+import { RelativeTime } from '@/components/app/relative-time';
+import {
+  normalizeRole,
+  normalizeStatus,
+  roleName,
+  ROLE_OPTIONS,
+  USER_STATUS_OPTIONS,
+  type PlatformRole,
+} from '@/components/admin/roles';
+import { ConfirmDialog } from '@/components/app/confirm-dialog';
+import { TableEmptyRow, TableFrame, TableLoadingRows } from '@/components/app/data-table';
+import { PageHeader } from '@/components/app/page-header';
+import { ErrorState } from '@/components/app/states';
+import { StatusBadge } from '@/components/app/status-badge';
+import { SearchInput, Toolbar } from '@/components/app/toolbar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Spinner } from '@/components/ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { api } from '@/lib/api';
+import { initialsFor } from '@/lib/client-auth';
+import { getUserFriendlyErrorMessage } from '@/lib/error-handler';
+import { formatNumber, pluralize } from '@/lib/format';
 
-interface User {
+type AdminUser = {
   id: string;
   name: string;
   email: string;
-  role: 'ORG_ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'STUDENT';
-  status: 'ACTIVE' | 'INACTIVE' | 'INVITED';
+  role: string;
+  status: string;
   isActive: boolean;
   workspaceId: string | null;
   createdAt: string;
   memberships?: { workspaceId: string }[];
-}
+};
 
-interface Workspace {
-  id: string;
-  name: string;
-}
+type WorkspaceLite = { id: string; name: string };
 
-export default function UsersManagementPage() {
-  const [users, setUsers] = useState<User[]>([]);
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+const ALL = '__all__';
+const PAGE_SIZE = 25;
+const COLUMNS = 7;
 
-  // Filter state
-  const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+export default function AdminUsersPage() {
+  const [users, setUsers] = React.useState<AdminUser[]>([]);
+  const [workspaces, setWorkspaces] = React.useState<WorkspaceLite[]>([]);
+  const [selfId, setSelfId] = React.useState<string | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<unknown>(null);
 
-  // Multi-select state
-  const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
-  const [bulkAction, setBulkAction] = useState<'delete' | 'activate' | 'deactivate' | 'change-role' | ''>('');
-  const [bulkProcessing, setBulkProcessing] = useState(false);
-  const [bulkChangeRole, setBulkChangeRole] = useState<'ORG_ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'STUDENT'>('TEACHER');
+  const [search, setSearch] = React.useState('');
+  const [roleFilter, setRoleFilter] = React.useState(ALL);
+  const [statusFilter, setStatusFilter] = React.useState(ALL);
+  const [page, setPage] = React.useState(1);
 
-  // Modals state
-  const [inviteModalOpen, setInviteModalOpen] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState<'ORG_ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'STUDENT'>('TEACHER');
-  const [inviteWorkspaceIds, setInviteWorkspaceIds] = useState<string[]>([]);
-  const [submittingInvite, setSubmittingInvite] = useState(false);
-  const [inviteSuccessMsg, setInviteSuccessMsg] = useState<string | null>(null);
-  const [inviteErrorMsg, setInviteErrorMsg] = useState<string | null>(null);
-  const [generatedPassword, setGeneratedPassword] = useState<string | null>(null);
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const [bulk, setBulk] = React.useState<'activate' | 'deactivate' | 'delete' | null>(null);
 
-  // Status changing state (tracks ID of user currently being toggled)
-  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [inviteOpen, setInviteOpen] = React.useState(false);
+  const [editing, setEditing] = React.useState<AdminUser | null>(null);
+  const [toToggle, setToToggle] = React.useState<AdminUser | null>(null);
+  const [toDelete, setToDelete] = React.useState<AdminUser | null>(null);
 
-  // Edit Modal State
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [editingUser, setEditingUser] = useState<User | null>(null);
-  const [editName, setEditName] = useState('');
-  const [editEmail, setEditEmail] = useState('');
-  const [editRole, setEditRole] = useState<'ORG_ADMIN' | 'PRINCIPAL' | 'TEACHER' | 'STUDENT'>('TEACHER');
-  const [editWorkspaceIds, setEditWorkspaceIds] = useState<string[]>([]);
-  const [editStatus, setEditStatus] = useState<'ACTIVE' | 'INACTIVE' | 'INVITED'>('ACTIVE');
-  const [submittingEdit, setSubmittingEdit] = useState(false);
-  const [editSuccessMsg, setEditSuccessMsg] = useState<string | null>(null);
-  const [editErrorMsg, setEditErrorMsg] = useState<string | null>(null);
-
-  // Deleting State
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  const loadData = async () => {
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      setLoading(true);
-      setError(null);
-
-      // Build query string
-      const params = new URLSearchParams();
-      if (search) params.append('search', search);
-      if (roleFilter) params.append('role', roleFilter);
-      if (statusFilter) params.append('status', statusFilter);
-
-      const queryStr = params.toString() ? `?${params.toString()}` : '';
-
-      // Requests go through the authenticated same-origin proxy, which reads the
-      // HttpOnly session cookie server-side and forwards it to the backend.
-      const [usersRes, workspacesRes] = await Promise.all([
-        fetchJson<{ success: boolean; data: User[] }>(`/api/proxy/api/admin/users${queryStr}`),
-        fetchJson<{ success: boolean; data: Workspace[] }>('/api/proxy/api/admin/workspaces'),
+      const [userData, workspaceData] = await Promise.all([
+        api.get<AdminUser[]>('/api/proxy/api/admin/users'),
+        api.get<WorkspaceLite[]>('/api/admin/workspaces'),
       ]);
-
-      setUsers(usersRes.data || []);
-      setWorkspaces(workspacesRes.data || []);
-    } catch (err: any) {
-      console.error('Failed to load users page data:', err);
-      setError(err.message || 'Failed to sync users database.');
+      setUsers(Array.isArray(userData) ? userData : []);
+      setWorkspaces((Array.isArray(workspaceData) ? workspaceData : []).map((w) => ({ id: w.id, name: w.name })));
+    } catch (err) {
+      setError(err);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  useEffect(() => {
-    // Debounce search input to avoid overwhelming API on typing
-    const delayDebounceFn = setTimeout(() => {
-      loadData();
-    }, 300);
+  React.useEffect(() => {
+    void load();
+  }, [load]);
 
-    return () => clearTimeout(delayDebounceFn);
+  React.useEffect(() => {
+    let cancelled = false;
+    api
+      .get<{ id: string }>('/api/proxy/api/admin/profile')
+      .then((profile) => {
+        if (!cancelled) setSelfId(profile?.id ?? null);
+      })
+      .catch(() => {
+        /* The page works without knowing which account is mine. */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    setPage(1);
   }, [search, roleFilter, statusFilter]);
 
-  const handleToggleStatus = async (user: User) => {
-    if (user.status === 'INVITED') {
-      alert('Cannot change status of an invited user until they complete registration.');
+  const workspaceById = React.useMemo(() => new Map(workspaces.map((w) => [w.id, w.name])), [workspaces]);
+
+  const filtered = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return users.filter((u) => {
+      const matchesText = !q || `${u.name} ${u.email} ${u.id}`.toLowerCase().includes(q);
+      const matchesRole = roleFilter === ALL || normalizeRole(u.role) === roleFilter;
+      const matchesStatus = statusFilter === ALL || normalizeStatus(u.status, u.isActive) === statusFilter;
+      return matchesText && matchesRole && matchesStatus;
+    });
+  }, [users, search, roleFilter, statusFilter]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visible = React.useMemo(
+    () => filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filtered, currentPage]
+  );
+
+  // Your own account is never part of a bulk action. The row menu already refuses
+  // deactivating or deleting yourself, but the checkbox did not, so selecting the
+  // page and pressing Delete took the administrator doing it out with everyone else.
+  // The server refuses it too (CANNOT_MODIFY_SELF); this keeps the UI from offering it.
+  const selectable = React.useMemo(() => visible.filter((u) => u.id !== selfId), [visible, selfId]);
+  const selectedOnPage = selectable.filter((u) => selected.has(u.id));
+  const allOnPageSelected = selectable.length > 0 && selectedOnPage.length === selectable.length;
+
+  function toggleRow(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function togglePage() {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allOnPageSelected) selectable.forEach((u) => next.delete(u.id));
+      else selectable.forEach((u) => next.add(u.id));
+      return next;
+    });
+  }
+
+  function workspacesFor(user: AdminUser): string[] {
+    const ids = user.memberships?.length
+      ? user.memberships.map((m) => m.workspaceId)
+      : user.workspaceId
+        ? [user.workspaceId]
+        : [];
+    return ids.map((id) => workspaceById.get(id)).filter((n): n is string => Boolean(n));
+  }
+
+  async function setUserStatus(user: AdminUser, status: 'ACTIVE' | 'INACTIVE') {
+    try {
+      await api.patch(`/api/proxy/api/admin/users/${user.id}`, { status });
+      setUsers((prev) =>
+        prev.map((u) => (u.id === user.id ? { ...u, status, isActive: status === 'ACTIVE' } : u))
+      );
+      toast.success(
+        status === 'ACTIVE' ? `${user.name} can sign in again` : `${user.name} can no longer sign in`
+      );
+    } catch (err) {
+      toast.error(getUserFriendlyErrorMessage(err, { action: 'update' }));
+      throw err;
+    }
+  }
+
+  async function deleteUser(user: AdminUser) {
+    try {
+      await api.delete(`/api/proxy/api/admin/users/${user.id}`);
+      setUsers((prev) =>
+        prev.map((u) => (u.id === user.id ? { ...u, status: 'INACTIVE', isActive: false } : u))
+      );
+      toast.success(`${user.name} deleted`, {
+        description: 'The account is disabled and stays listed as inactive so its history survives.',
+      });
+    } catch (err) {
+      toast.error(getUserFriendlyErrorMessage(err, { action: 'delete' }));
+      throw err;
+    }
+  }
+
+  async function runBulk(kind: 'activate' | 'deactivate' | 'delete') {
+    // Defensive: selfId resolves a moment after the table, so a row could have been
+    // ticked before the checkbox knew to refuse it.
+    const ids = Array.from(selected).filter((id) => id !== selfId);
+    if (ids.length === 0) {
+      setSelected(new Set());
       return;
     }
-
-    try {
-      setTogglingId(user.id);
-      const nextStatus = user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-
-      await fetchJson(`/api/proxy/api/admin/users/${user.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: nextStatus }),
-      });
-
-      // Optimistically update status in UI
-      setUsers(prev =>
-        prev.map(u => (u.id === user.id ? { ...u, status: nextStatus, isActive: nextStatus === 'ACTIVE' } : u))
+    const results = await Promise.allSettled(
+      ids.map((id) =>
+        kind === 'delete'
+          ? api.delete(`/api/proxy/api/admin/users/${id}`)
+          : api.patch(`/api/proxy/api/admin/users/${id}`, { status: kind === 'activate' ? 'ACTIVE' : 'INACTIVE' })
+      )
+    );
+    const failed = results.filter((r) => r.status === 'rejected').length;
+    setSelected(new Set());
+    await load();
+    if (failed === 0) {
+      toast.success(
+        kind === 'delete'
+          ? `${pluralize(ids.length, 'account')} deleted`
+          : kind === 'activate'
+            ? `${pluralize(ids.length, 'account')} activated`
+            : `${pluralize(ids.length, 'account')} deactivated`
       );
-    } catch (err: any) {
-      alert(`Failed to update status: ${err.message || 'Request failed'}`);
-    } finally {
-      setTogglingId(null);
-    }
-  };
-
-  const handleSendInvite = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inviteEmail) return;
-
-    try {
-      setSubmittingInvite(true);
-      setInviteSuccessMsg(null);
-      setInviteErrorMsg(null);
-
-      const body: any = {
-        email: inviteEmail,
-        role: inviteRole,
-        workspaceIds: inviteWorkspaceIds,
-      };
-
-      const res = await fetchJson<{ success: boolean; data: { password?: string } }>('/api/proxy/api/admin/invites', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-
-      // If the password isn't returned, mail was already sent successfully with it.
-      setGeneratedPassword(res.data?.password || null);
-      setInviteSuccessMsg(`Successfully sent invite to ${inviteEmail}!`);
-      setInviteEmail('');
-      setInviteWorkspaceIds([]);
-      setInviteRole('TEACHER');
-      
-      // Reload users list to show the new INVITED entry
-      loadData();
-    } catch (err: any) {
-      setInviteErrorMsg(err.message || 'Failed to dispatch workspace invitation.');
-    } finally {
-      setSubmittingInvite(false);
-    }
-  };
-
-  const handleOpenEditModal = (user: User) => {
-    setEditingUser(user);
-    setEditName(user.name || '');
-    setEditEmail(user.email || '');
-    setEditRole(user.role);
-    setEditWorkspaceIds(user.memberships?.map(m => m.workspaceId) || (user.workspaceId ? [user.workspaceId] : []));
-    setEditStatus(user.status);
-    setEditSuccessMsg(null);
-    setEditErrorMsg(null);
-    setEditModalOpen(true);
-  };
-
-  const handleSaveEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingUser) return;
-
-    try {
-      setSubmittingEdit(true);
-      setEditSuccessMsg(null);
-      setEditErrorMsg(null);
-
-      await fetchJson(`/api/proxy/api/admin/users/${editingUser.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: editName,
-          email: editEmail,
-          role: editRole,
-          workspaceIds: editWorkspaceIds,
-          status: editStatus,
-        }),
-      });
-
-      setEditSuccessMsg('User updated successfully!');
-      
-      loadData();
-
-      setTimeout(() => {
-        setEditModalOpen(false);
-        setEditingUser(null);
-        setEditSuccessMsg(null);
-      }, 1200);
-    } catch (err: any) {
-      setEditErrorMsg(err.message || 'Failed to update user details.');
-    } finally {
-      setSubmittingEdit(false);
-    }
-  };
-
-  const handleDeleteUser = async (user: User) => {
-    const confirmDelete = window.confirm(`Are you sure you want to permanently delete user "${user.name || user.email}"? This will remove all their system access and clean up associated records. This cannot be undone.`);
-    if (!confirmDelete) return;
-
-    try {
-      setDeletingId(user.id);
-
-      await fetchJson(`/api/proxy/api/admin/users/${user.id}`, {
-        method: 'DELETE',
-      });
-
-      setUsers(prev => prev.filter(u => u.id !== user.id));
-    } catch (err: any) {
-      alert(`Failed to delete user: ${err.message || 'Request failed'}`);
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const toggleUserSelection = (userId: string) => {
-    const newSelected = new Set(selectedUserIds);
-    if (newSelected.has(userId)) {
-      newSelected.delete(userId);
     } else {
-      newSelected.add(userId);
+      toast.error(`${failed} of ${ids.length} could not be updated. The rest went through.`);
     }
-    setSelectedUserIds(newSelected);
-  };
+  }
 
-  const toggleSelectAll = () => {
-    if (selectedUserIds.size === users.length && users.length > 0) {
-      setSelectedUserIds(new Set());
-    } else {
-      setSelectedUserIds(new Set(users.map(u => u.id)));
-    }
-  };
-
-  const handleBulkDelete = async () => {
-    const count = selectedUserIds.size;
-    const confirmDelete = window.confirm(`Are you sure you want to permanently delete ${count} selected user(s)? This cannot be undone.`);
-    if (!confirmDelete) return;
-
-    try {
-      setBulkProcessing(true);
-
-      await Promise.all(
-        Array.from(selectedUserIds).map(userId =>
-          fetchJson(`/api/proxy/api/admin/users/${userId}`, {
-            method: 'DELETE',
-          })
-        )
-      );
-
-      setUsers(prev => prev.filter(u => !selectedUserIds.has(u.id)));
-      setSelectedUserIds(new Set());
-      setBulkAction('');
-      alert(`Successfully deleted ${count} user(s).`);
-    } catch (err: any) {
-      alert(`Failed to delete users: ${err.message || 'Request failed'}`);
-    } finally {
-      setBulkProcessing(false);
-    }
-  };
-
-  const handleBulkStatusChange = async (newStatus: 'ACTIVE' | 'INACTIVE') => {
-    const invitedUsers = users.filter(u => selectedUserIds.has(u.id) && u.status === 'INVITED');
-    if (invitedUsers.length > 0) {
-      alert(`Cannot change status of invited users. ${invitedUsers.length} of your selected users are still invited.`);
-      return;
-    }
-
-    try {
-      setBulkProcessing(true);
-
-      await Promise.all(
-        Array.from(selectedUserIds).map(userId =>
-          fetchJson(`/api/proxy/api/admin/users/${userId}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status: newStatus }),
-          })
-        )
-      );
-
-      setUsers(prev =>
-        prev.map(u =>
-          selectedUserIds.has(u.id) ? { ...u, status: newStatus, isActive: newStatus === 'ACTIVE' } : u
-        )
-      );
-      setSelectedUserIds(new Set());
-      setBulkAction('');
-      alert(`Successfully updated ${selectedUserIds.size} user(s) to ${newStatus}.`);
-    } catch (err: any) {
-      alert(`Failed to update users: ${err.message || 'Request failed'}`);
-    } finally {
-      setBulkProcessing(false);
-    }
-  };
-
-  const handleBulkRoleChange = async () => {
-    try {
-      setBulkProcessing(true);
-
-      await Promise.all(
-        Array.from(selectedUserIds).map(userId =>
-          fetchJson(`/api/proxy/api/admin/users/${userId}`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ role: bulkChangeRole }),
-          })
-        )
-      );
-
-      setUsers(prev =>
-        prev.map(u =>
-          selectedUserIds.has(u.id) ? { ...u, role: bulkChangeRole } : u
-        )
-      );
-      setSelectedUserIds(new Set());
-      setBulkAction('');
-      alert(`Successfully updated ${selectedUserIds.size} user(s) to ${bulkChangeRole} role.`);
-    } catch (err: any) {
-      alert(`Failed to update users: ${err.message || 'Request failed'}`);
-    } finally {
-      setBulkProcessing(false);
-    }
-  };
+  const invitedCount = users.filter((u) => normalizeStatus(u.status, u.isActive) === 'INVITED').length;
 
   return (
-    <div className="space-y-8">
-      {/* Title Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Platform Users</h2>
-          <p className="text-slate-500 mt-1">Manage system memberships, roles, access permissions, and invites.</p>
-        </div>
-        <button
-          onClick={() => setInviteModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 bg-teal-950 hover:bg-teal-900 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-all shadow-sm shrink-0 border border-teal-850"
-        >
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          Invite New User
-        </button>
-      </div>
+    <>
+      <PageHeader
+        title="Users"
+        description={
+          // Not just `loading`: on a failed load the list is empty, and a count
+          // derived from it would state a figure the server never returned.
+          loading || error
+            ? 'Everyone with an EDUsphere account.'
+            : `${pluralize(users.length, 'account')} across all workspaces${invitedCount ? `, ${formatNumber(invitedCount)} still invited` : ''}.`
+        }
+        actions={
+          <Button onClick={() => setInviteOpen(true)}>
+            <UserPlus />
+            Invite someone
+          </Button>
+        }
+      />
 
-      {/* Filters bar */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_rgba(0,0,0,0.01)] grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
-        {/* Search */}
-        <div className="relative md:col-span-2">
-          <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </span>
-          <input
-            type="text"
-            placeholder="Search by name or email address..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-800 placeholder-slate-400 pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
-          />
-        </div>
+      <Toolbar>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search by name, email or ID" />
+        <Select value={roleFilter} onValueChange={setRoleFilter}>
+          <SelectTrigger className="w-40" size="sm" aria-label="Filter by role">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All roles</SelectItem>
+            {ROLE_OPTIONS.map((r) => (
+              <SelectItem key={r.value} value={r.value}>
+                {r.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-36" size="sm" aria-label="Filter by status">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All statuses</SelectItem>
+            {USER_STATUS_OPTIONS.map((s) => (
+              <SelectItem key={s.value} value={s.value}>
+                {s.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button variant="ghost" size="icon" onClick={() => void load()} aria-label="Refresh" className="ml-auto">
+          <RotateCw className={loading ? 'animate-spin' : undefined} />
+        </Button>
+      </Toolbar>
 
-        {/* Role Select */}
-        <div>
-          <select
-            value={roleFilter}
-            onChange={e => setRoleFilter(e.target.value)}
-            className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-700 py-2.5 px-3.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
-          >
-            <option value="">All Roles</option>
-            <option value="ORG_ADMIN">Org Admin</option>
-            <option value="PRINCIPAL">Principal</option>
-            <option value="TEACHER">Teacher</option>
-            <option value="STUDENT">Student</option>
-          </select>
-        </div>
-
-        {/* Status Select */}
-        <div>
-          <select
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-            className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-700 py-2.5 px-3.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
-          >
-            <option value="">All Statuses</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-            <option value="INVITED">Invited</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Bulk Actions Bar */}
-      {selectedUserIds.size > 0 && (
-        <div className="bg-teal-50 border border-teal-200 rounded-2xl p-4 shadow-[0_4px_20px_rgba(0,0,0,0.01)]">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="text-sm font-semibold text-teal-950">
-              {selectedUserIds.size} user{selectedUserIds.size !== 1 ? 's' : ''} selected
-            </div>
-            <div className="flex flex-wrap gap-2 items-center">
-              <select
-                value={bulkAction}
-                onChange={e => setBulkAction(e.target.value as any)}
-                disabled={bulkProcessing}
-                className="text-sm px-3 py-2 rounded-lg border border-teal-200 bg-white text-teal-950 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-950/20 disabled:opacity-50"
-              >
-                <option value="">Choose action...</option>
-                <option value="activate">Activate Selected</option>
-                <option value="deactivate">Deactivate Selected</option>
-                <option value="change-role">Change Role</option>
-                <option value="delete">Delete Selected</option>
-              </select>
-
-              {bulkAction === 'change-role' && (
-                <select
-                  value={bulkChangeRole}
-                  onChange={e => setBulkChangeRole(e.target.value as any)}
-                  className="text-sm px-3 py-2 rounded-lg border border-teal-200 bg-white text-teal-950 font-semibold focus:outline-none focus:ring-2 focus:ring-teal-950/20"
-                >
-                  <option value="ORG_ADMIN">Organization Admin</option>
-                  <option value="PRINCIPAL">Principal</option>
-                  <option value="TEACHER">Teacher</option>
-                  <option value="STUDENT">Student</option>
-                </select>
-              )}
-
-              {bulkAction && (
-                <button
-                  onClick={() => {
-                    if (bulkAction === 'delete') handleBulkDelete();
-                    else if (bulkAction === 'activate') handleBulkStatusChange('ACTIVE');
-                    else if (bulkAction === 'deactivate') handleBulkStatusChange('INACTIVE');
-                    else if (bulkAction === 'change-role') handleBulkRoleChange();
-                  }}
-                  disabled={bulkProcessing}
-                  className="px-4 py-2 bg-teal-950 hover:bg-teal-900 text-white font-semibold rounded-lg text-sm transition-all disabled:opacity-50"
-                >
-                  {bulkProcessing ? 'Processing...' : 'Apply'}
-                </button>
-              )}
-
-              <button
-                onClick={() => {
-                  setSelectedUserIds(new Set());
-                  setBulkAction('');
-                }}
-                disabled={bulkProcessing}
-                className="px-4 py-2 border border-teal-200 text-teal-950 font-semibold rounded-lg text-sm hover:bg-teal-100/50 transition-all disabled:opacity-50"
-              >
-                Clear
-              </button>
-            </div>
+      {selected.size > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2">
+          <span className="text-sm font-medium">{pluralize(selected.size, 'account')} selected</span>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={() => setBulk('activate')}>
+              Activate
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setBulk('deactivate')}>
+              Deactivate
+            </Button>
+            <Button size="sm" variant="destructive" onClick={() => setBulk('delete')}>
+              Delete
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+              Clear
+            </Button>
           </div>
         </div>
       )}
 
-      {/* Users table */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_rgba(0,0,0,0.01)] overflow-hidden">
-        {loading && users.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 space-y-4 animate-pulse">
-            <div className="w-12 h-12 bg-slate-100 rounded-full mx-auto flex items-center justify-center text-2xl">⏳</div>
-            <div className="text-sm font-semibold">Loading tenant directory data...</div>
-          </div>
-        ) : error ? (
-          <div className="p-12 text-center max-w-md mx-auto text-rose-600">
-            <span className="text-2xl block mb-2">⚠️</span>
-            <p className="text-sm font-bold">{error}</p>
-            <button
-              onClick={() => loadData()}
-              className="mt-4 px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-lg transition-all"
-            >
-              Retry Load
-            </button>
-          </div>
-        ) : users.length === 0 ? (
-          <div className="p-16 text-center text-slate-400 space-y-2">
-            <span className="text-3xl block">👥</span>
-            <h3 className="font-bold text-slate-700">No members found</h3>
-            <p className="text-xs max-w-xs mx-auto">Try refining your search terms or filter selection parameters.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50/50 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  <th className="px-4 py-4 w-12">
-                    <input
-                      type="checkbox"
-                      checked={selectedUserIds.size === users.length && users.length > 0}
-                      onChange={toggleSelectAll}
-                      className="rounded text-teal-950 focus:ring-teal-950/20 w-4 h-4 border-slate-300 cursor-pointer"
-                      title="Select all users"
-                    />
-                  </th>
-                  <th className="px-6 py-4">User Details</th>
-                  <th className="px-6 py-4">Security Role</th>
-                  <th className="px-6 py-4">System Status</th>
-                  <th className="px-6 py-4">Workspace Mapping</th>
-                  <th className="px-6 py-4">Joined Date</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map(user => {
-                  const joinedDate = new Date(user.createdAt).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  });
-
-                  // Role badge logic
-                  let roleBadge = 'bg-slate-100 text-slate-700 border-slate-200';
-                  if (user.role === 'ORG_ADMIN') roleBadge = 'bg-teal-50 text-teal-800 border-teal-100/80';
-                  if (user.role === 'PRINCIPAL') roleBadge = 'bg-indigo-50 text-indigo-800 border-indigo-100/80';
-                  if (user.role === 'TEACHER') roleBadge = 'bg-amber-50 text-amber-850 border-amber-100/80';
-                  if (user.role === 'STUDENT') roleBadge = 'bg-sky-50 text-sky-850 border-sky-100/80';
-
-                  // Status badge logic
-                  let statusBadge = 'bg-slate-100 text-slate-600 border-slate-200';
-                  if (user.status === 'ACTIVE') statusBadge = 'bg-emerald-50 text-emerald-850 border-emerald-100/80';
-                  if (user.status === 'INACTIVE') statusBadge = 'bg-rose-50 text-rose-850 border-rose-100/80';
-                  if (user.status === 'INVITED') statusBadge = 'bg-slate-50 text-slate-650 border-slate-200/80';
-
-                  // User primary workspace matching
-                  const workspace = workspaces.find(w => w.id === user.workspaceId);
-
-                  return (
-                    <tr key={user.id} className="hover:bg-slate-50/40 transition-colors">
-                      <td className="px-4 py-4.5 w-12">
-                        <input
-                          type="checkbox"
-                          checked={selectedUserIds.has(user.id)}
-                          onChange={() => toggleUserSelection(user.id)}
-                          className="rounded text-teal-950 focus:ring-teal-950/20 w-4 h-4 border-slate-300 cursor-pointer"
-                        />
-                      </td>
-                      <td className="px-6 py-4.5">
-                        <div className="flex items-center gap-3">
-                          {/* Mini avatar */}
-                          <div className="w-8.5 h-8.5 rounded-full bg-slate-50 border border-slate-100 text-xs font-bold text-slate-600 flex items-center justify-center shrink-0">
-                            {user.name ? user.name.substring(0, 2).toUpperCase() : 'U'}
-                          </div>
-                          <div>
-                            <div className="font-bold text-slate-800 text-sm">{user.name || 'Anonymous User'}</div>
-                            <div className="text-slate-400 text-xs">{user.email}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4.5">
-                        <span className={`text-[10px] font-bold px-2 py-0.5.5 rounded-full border ${roleBadge}`}>
-                          {user.role}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4.5">
-                        <span className={`text-[10px] font-bold px-2 py-0.5.5 rounded-full border ${statusBadge}`}>
-                          {user.status}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4.5">
-                        {(() => {
-                          const userWorkspaceIds = user.memberships?.map(m => m.workspaceId) || (user.workspaceId ? [user.workspaceId] : []);
-                          const assignedWorkspaces = workspaces.filter(w => userWorkspaceIds.includes(w.id));
-                          return assignedWorkspaces.length > 0 ? (
-                            <div className="flex flex-wrap gap-1 max-w-[220px]">
-                              {assignedWorkspaces.map(ws => (
-                                <span key={ws.id} className="inline-flex items-center px-2 py-0.5 bg-slate-50 border border-slate-200/80 rounded-md text-[10px] font-bold text-slate-600 shadow-3xs">
-                                  {ws.name}
-                                </span>
-                              ))}
-                            </div>
-                          ) : (
-                            <span className="text-xs text-slate-400 italic">None</span>
-                          );
-                        })()}
-                      </td>
-                      <td className="px-6 py-4.5">
-                        <span className="text-xs text-slate-400 font-medium">{joinedDate}</span>
-                      </td>
-                      <td className="px-6 py-4.5 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            onClick={() => handleOpenEditModal(user)}
-                            className="inline-flex items-center justify-center p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-all cursor-pointer"
-                            title="Edit User"
-                          >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                            </svg>
-                          </button>
-                          
-                          {user.status !== 'INVITED' ? (
-                            <button
-                              onClick={() => handleToggleStatus(user)}
-                              disabled={togglingId === user.id}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-                                user.status === 'ACTIVE'
-                                  ? 'bg-rose-50 text-rose-700 border-rose-100 hover:bg-rose-100'
-                                  : 'bg-emerald-50 text-emerald-700 border-emerald-100 hover:bg-emerald-100'
-                              } disabled:opacity-50 cursor-pointer`}
-                              title={user.status === 'ACTIVE' ? 'Deactivate User' : 'Activate User'}
-                            >
-                              {togglingId === user.id ? 'Updating...' : user.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                            </button>
-                          ) : (
-                            <span className="text-xs text-slate-350 italic pr-1">Invited</span>
-                          )}
-
-                          <button
-                            onClick={() => handleDeleteUser(user)}
-                            disabled={deletingId === user.id}
-                            className="inline-flex items-center justify-center p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-750 transition-all disabled:opacity-50 cursor-pointer"
-                            title="Delete User"
-                          >
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                            </svg>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Invite Modal Dialog */}
-      {inviteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-teal-950/40 backdrop-blur-sm" onClick={() => setInviteModalOpen(false)} />
-          
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 md:p-8 relative z-10 animate-in fade-in zoom-in-95 duration-200">
-            <button
-              onClick={() => setInviteModalOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors"
-            >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l18 18" />
-              </svg>
-            </button>
-            <div className="space-y-4">
-              {inviteSuccessMsg ? (
-                <div className="space-y-5 animate-in fade-in duration-200">
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900">User Invited Successfully!</h3>
-                    <p className="text-xs text-slate-500 mt-1">Copy and share these credentials with the user so they can log in.</p>
-                  </div>
-
-                  <div className="bg-emerald-50 border border-emerald-100 text-emerald-850 text-xs font-semibold px-4 py-3 rounded-xl">
-                    🎉 {inviteSuccessMsg}
-                  </div>
-
-                  {generatedPassword && (
-                    <div className="bg-slate-50 border border-slate-200/60 p-4 rounded-xl space-y-2">
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Generated Password</span>
-                      <div className="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200">
-                        <code className="text-xs font-mono select-all text-slate-800 font-bold">{generatedPassword}</code>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText(generatedPassword);
-                            alert('Password copied to clipboard!');
-                          }}
-                          className="text-xs font-bold text-teal-800 hover:text-teal-950 px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-100/60 transition-all cursor-pointer"
-                        >
-                          Copy
-                        </button>
-                      </div>
-                      <span className="text-[10px] text-slate-400 block">This is a temporary password. The user can change it once logged in.</span>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInviteModalOpen(false);
-                      setInviteSuccessMsg(null);
-                      setGeneratedPassword(null);
-                    }}
-                    className="w-full px-4 py-2.5 bg-teal-950 hover:bg-teal-900 text-white font-semibold rounded-xl text-sm transition-colors cursor-pointer"
-                  >
-                    Done & Close
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900">Invite Platform Member</h3>
-                    <p className="text-xs text-slate-500 mt-1">Dispatches invitation email and seeds an inactive user mapping record.</p>
-                  </div>
-
-                  {inviteErrorMsg && (
-                    <div className="bg-rose-50 border border-rose-100 text-rose-800 text-xs font-semibold px-4 py-3 rounded-xl">
-                      ⚠️ {inviteErrorMsg}
-                    </div>
-                  )}
-
-                  <form onSubmit={handleSendInvite} className="space-y-4 pt-2">
-                    {/* Email Address */}
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Email Address</label>
-                      <input
-                        type="email"
-                        required
-                        placeholder="name@organization.com"
-                        value={inviteEmail}
-                        onChange={e => setInviteEmail(e.target.value)}
-                        className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-800 placeholder-slate-400 px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
-                      />
-                    </div>
-
-                    {/* Role dropdown */}
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Security Role</label>
-                      <select
-                        value={inviteRole}
-                        onChange={e => setInviteRole(e.target.value as any)}
-                        className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-700 py-2.5 px-3.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
-                      >
-                        <option value="ORG_ADMIN">Organization Admin</option>
-                        <option value="PRINCIPAL">Principal</option>
-                        <option value="TEACHER">Teacher</option>
-                        <option value="STUDENT">Student</option>
-                      </select>
-                    </div>
-
-                    {/* Workspace checkboxes list for multi-select */}
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                        Workspace Mappings <span className="text-slate-400 lowercase italic">(Select all that apply)</span>
-                      </label>
-                      <div className="max-h-36 overflow-y-auto border border-slate-200 rounded-xl p-3 bg-slate-50/50 space-y-2">
-                        {workspaces.length === 0 ? (
-                          <span className="text-xs text-slate-400 italic block">No workspaces available</span>
-                        ) : (
-                          workspaces.map(ws => {
-                            const isChecked = inviteWorkspaceIds.includes(ws.id);
-                            return (
-                              <label key={ws.id} className="flex items-center gap-2.5 text-xs text-slate-700 font-semibold cursor-pointer select-none py-0.5 hover:text-slate-900">
-                                <input
-                                  type="checkbox"
-                                  checked={isChecked}
-                                  onChange={() => {
-                                    if (isChecked) {
-                                      setInviteWorkspaceIds(prev => prev.filter(id => id !== ws.id));
-                                    } else {
-                                      setInviteWorkspaceIds(prev => [...prev, ws.id]);
-                                    }
-                                  }}
-                                  className="rounded text-teal-950 focus:ring-teal-950/20 w-4 h-4 border-slate-300"
-                                />
-                                <span>{ws.name}</span>
-                              </label>
-                            );
-                          })
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Submission buttons */}
-                    <div className="flex gap-3 pt-4 border-t border-slate-100">
-                      <button
-                        type="button"
-                        onClick={() => setInviteModalOpen(false)}
-                        className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-600 font-semibold rounded-xl text-sm hover:bg-slate-50 transition-colors"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={submittingInvite}
-                        className="flex-1 px-4 py-2.5 bg-teal-950 hover:bg-teal-900 text-white font-semibold rounded-xl text-sm transition-colors disabled:opacity-50"
-                      >
-                        {submittingInvite ? 'Inviting...' : 'Send Invitation'}
-                      </button>
-                    </div>
-                  </form>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Edit User Modal Dialog */}
-      {editModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-teal-950/40 backdrop-blur-sm" onClick={() => { setEditModalOpen(false); setEditingUser(null); }} />
-          
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 md:p-8 relative z-10 animate-in fade-in zoom-in-95 duration-200">
-            <button
-              onClick={() => { setEditModalOpen(false); setEditingUser(null); }}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-            >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l18 18" />
-              </svg>
-            </button>
-
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">Edit User Details</h3>
-                <p className="text-xs text-slate-500 mt-1">Update profile information, security role, system status, and workspace linkage.</p>
-              </div>
-
-              {editSuccessMsg && (
-                <div className="bg-emerald-50 border border-emerald-100 text-emerald-800 text-xs font-semibold px-4 py-3 rounded-xl">
-                  🎉 {editSuccessMsg}
-                </div>
-              )}
-
-              {editErrorMsg && (
-                <div className="bg-rose-50 border border-rose-100 text-rose-800 text-xs font-semibold px-4 py-3 rounded-xl">
-                  ⚠️ {editErrorMsg}
-                </div>
-              )}
-
-              <form onSubmit={handleSaveEdit} className="space-y-4 pt-2">
-                {/* Full Name */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="User's Full Name"
-                    value={editName}
-                    onChange={e => setEditName(e.target.value)}
-                    className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-800 placeholder-slate-400 px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
+      {error && !loading ? (
+        <TableFrame>
+          <ErrorState error={error} title="Users didn’t load" onRetry={() => void load()} />
+        </TableFrame>
+      ) : (
+        <TableFrame>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-10 pl-4">
+                  <Checkbox
+                    checked={allOnPageSelected}
+                    onCheckedChange={togglePage}
+                    disabled={selectable.length === 0}
+                    aria-label="Select all users on this page"
                   />
-                </div>
+                </TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="hidden lg:table-cell">Workspaces</TableHead>
+                <TableHead className="hidden md:table-cell">Joined</TableHead>
+                <TableHead className="w-12 pr-4" aria-label="Actions" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableLoadingRows columns={COLUMNS} />
+              ) : visible.length === 0 ? (
+                users.length === 0 ? (
+                  <TableEmptyRow
+                    columns={COLUMNS}
+                    title="No accounts yet"
+                    description="Invite a principal to start a workspace, or a platform admin to help you run EDUsphere."
+                    action={
+                      <Button variant="outline" onClick={() => setInviteOpen(true)}>
+                        <UserPlus />
+                        Invite someone
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <TableEmptyRow
+                    columns={COLUMNS}
+                    title="No accounts match"
+                    description="Try a different search, or clear the role and status filters."
+                    action={
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          setSearch('');
+                          setRoleFilter(ALL);
+                          setStatusFilter(ALL);
+                        }}
+                      >
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                )
+              ) : (
+                visible.map((u) => {
+                  const status = normalizeStatus(u.status, u.isActive);
+                  const names = workspacesFor(u);
+                  const isSelf = selfId !== null && u.id === selfId;
+                  return (
+                    <TableRow key={u.id} data-state={selected.has(u.id) ? 'selected' : undefined}>
+                      <TableCell className="pl-4">
+                        <Checkbox
+                          checked={selected.has(u.id)}
+                          onCheckedChange={() => toggleRow(u.id)}
+                          disabled={isSelf}
+                          aria-label={isSelf ? 'Your own account cannot be selected' : `Select ${u.name}`}
+                        />
+                      </TableCell>
+                      {/* An explicit max-width is what makes `truncate` work in an
+                          auto-layout table: without it the column grows to the widest
+                          value, and one unbreakable address (a long email with no
+                          spaces) pushed role, status and the row menu off-screen
+                          even at 1440 px. */}
+                      <TableCell className="max-w-[20rem]">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="size-7 shrink-0 rounded-md">
+                            <AvatarFallback className="rounded-md text-[11px]">{initialsFor(u.name)}</AvatarFallback>
+                          </Avatar>
+                          <div className="min-w-0">
+                            <p className="truncate font-medium">
+                              {u.name}
+                              {isSelf && <span className="ml-2 text-xs text-muted-foreground">You</span>}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">{u.email}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>{roleName(u.role)}</TableCell>
+                      <TableCell>
+                        <StatusBadge status={status.toLowerCase()} />
+                      </TableCell>
+                      <TableCell className="hidden max-w-[16rem] lg:table-cell">
+                        {names.length === 0 ? (
+                          <span className="text-muted-foreground">None</span>
+                        ) : (
+                          // `block`, so the truncation the max-width allows actually applies.
+                          <span className="block truncate">
+                            {names[0]}
+                            {names.length > 1 && (
+                              <span className="text-muted-foreground"> +{names.length - 1}</span>
+                            )}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="hidden text-muted-foreground md:table-cell">
+                        <RelativeTime value={u.createdAt} />
+                      </TableCell>
+                      <TableCell className="pr-4 text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${u.name}`}>
+                              <MoreHorizontal />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setEditing(u)}>
+                              <Pencil />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem disabled={isSelf} onSelect={() => setToToggle(u)}>
+                              {status === 'ACTIVE' ? <UserMinus /> : <UserPlus />}
+                              {status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem variant="destructive" disabled={isSelf} onSelect={() => setToDelete(u)}>
+                              <Trash2 />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableFrame>
+      )}
 
-                {/* Email Address */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Email Address</label>
-                  <input
+      {!loading && !error && filtered.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-muted-foreground tabular">
+            Showing {formatNumber((currentPage - 1) * PAGE_SIZE + 1)}–
+            {formatNumber(Math.min(currentPage * PAGE_SIZE, filtered.length))} of {formatNumber(filtered.length)}
+          </p>
+          {pageCount > 1 && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage === 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Previous
+              </Button>
+              <span className="text-xs text-muted-foreground tabular">
+                Page {currentPage} of {pageCount}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={currentPage === pageCount}
+                onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+              >
+                Next
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <SendInviteDialog
+        open={inviteOpen}
+        onOpenChange={setInviteOpen}
+        workspaces={workspaces}
+        onSent={() => void load()}
+      />
+
+      <EditUserSheet
+        user={editing}
+        workspaces={workspaces}
+        onClose={() => setEditing(null)}
+        onSaved={() => void load()}
+      />
+
+      <ConfirmDialog
+        open={toToggle !== null}
+        onOpenChange={(open) => !open && setToToggle(null)}
+        title={
+          toToggle && normalizeStatus(toToggle.status, toToggle.isActive) === 'ACTIVE'
+            ? `Deactivate ${toToggle.name}?`
+            : `Activate ${toToggle?.name}?`
+        }
+        description={
+          toToggle && normalizeStatus(toToggle.status, toToggle.isActive) === 'ACTIVE'
+            ? 'They won’t be able to sign in until you activate them again. Their work and history stay.'
+            : toToggle && normalizeStatus(toToggle.status, toToggle.isActive) === 'INVITED'
+              ? 'They’ll be able to sign in with the temporary password from their invitation.'
+              : 'They’ll be able to sign in again with their existing password.'
+        }
+        confirmLabel={
+          toToggle && normalizeStatus(toToggle.status, toToggle.isActive) === 'ACTIVE' ? 'Deactivate' : 'Activate'
+        }
+        destructive={toToggle ? normalizeStatus(toToggle.status, toToggle.isActive) === 'ACTIVE' : false}
+        onConfirm={async () => {
+          if (!toToggle) return;
+          const status = normalizeStatus(toToggle.status, toToggle.isActive) === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
+          await setUserStatus(toToggle, status);
+        }}
+      />
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        onOpenChange={(open) => !open && setToDelete(null)}
+        title={`Delete ${toDelete?.name}?`}
+        description="They are signed out and can’t sign in again. Exams, results and audit records they appear in are kept, so the account stays listed as inactive. This can’t be undone."
+        confirmLabel="Delete account"
+        destructive
+        onConfirm={async () => {
+          if (toDelete) await deleteUser(toDelete);
+        }}
+      />
+
+      <ConfirmDialog
+        open={bulk !== null}
+        onOpenChange={(open) => !open && setBulk(null)}
+        title={
+          bulk === 'delete'
+            ? `Delete ${pluralize(selected.size, 'account')}?`
+            : bulk === 'activate'
+              ? `Activate ${pluralize(selected.size, 'account')}?`
+              : `Deactivate ${pluralize(selected.size, 'account')}?`
+        }
+        description={
+          bulk === 'delete'
+            ? 'Each account is signed out and can’t sign in again. Their records are kept and they stay listed as inactive. This can’t be undone.'
+            : bulk === 'activate'
+              ? 'Everyone selected will be able to sign in.'
+              : 'Nobody selected will be able to sign in until you activate them again.'
+        }
+        confirmLabel={bulk === 'delete' ? 'Delete accounts' : bulk === 'activate' ? 'Activate' : 'Deactivate'}
+        destructive={bulk === 'delete' || bulk === 'deactivate'}
+        onConfirm={async () => {
+          if (bulk) await runBulk(bulk);
+        }}
+      />
+    </>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Edit user                                                                   */
+/* -------------------------------------------------------------------------- */
+
+function EditUserSheet({
+  user,
+  workspaces,
+  onClose,
+  onSaved,
+}: {
+  user: AdminUser | null;
+  workspaces: WorkspaceLite[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [name, setName] = React.useState('');
+  const [email, setEmail] = React.useState('');
+  const [role, setRole] = React.useState<PlatformRole>('student');
+  const [status, setStatus] = React.useState('ACTIVE');
+  const [workspaceIds, setWorkspaceIds] = React.useState<string[]>([]);
+  const [saving, setSaving] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!user) return;
+    setName(user.name ?? '');
+    setEmail(user.email ?? '');
+    setRole(normalizeRole(user.role));
+    setStatus(normalizeStatus(user.status, user.isActive));
+    setWorkspaceIds(
+      user.memberships?.length
+        ? user.memberships.map((m) => m.workspaceId)
+        : user.workspaceId
+          ? [user.workspaceId]
+          : []
+    );
+    setError(null);
+  }, [user]);
+
+  function toggleWorkspace(id: string) {
+    setWorkspaceIds((prev) => (prev.includes(id) ? prev.filter((w) => w !== id) : [...prev, id]));
+  }
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!user) return;
+
+    const originalIds = user.memberships?.length
+      ? user.memberships.map((m) => m.workspaceId)
+      : user.workspaceId
+        ? [user.workspaceId]
+        : [];
+    const sameWorkspaces =
+      originalIds.length === workspaceIds.length && originalIds.every((id) => workspaceIds.includes(id));
+
+    // Only send what changed: the endpoint rewrites memberships and clears the
+    // principal of a workspace whenever a role is present in the payload.
+    const payload: Record<string, unknown> = {};
+    if (name.trim() !== user.name) payload.name = name.trim();
+    if (email.trim() !== user.email) payload.email = email.trim();
+    if (role !== normalizeRole(user.role)) payload.role = role;
+    if (status !== normalizeStatus(user.status, user.isActive)) payload.status = status;
+    if (!sameWorkspaces) payload.workspaceIds = workspaceIds;
+
+    if (Object.keys(payload).length === 0) {
+      onClose();
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+    try {
+      await api.put(`/api/proxy/api/admin/users/${user.id}`, payload);
+      toast.success(`${name.trim() || user.name} updated`);
+      onSaved();
+      onClose();
+    } catch (err) {
+      const message = getUserFriendlyErrorMessage(err, { action: 'update' });
+      setError(message);
+      toast.error(message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Sheet open={user !== null} onOpenChange={(open) => !open && !saving && onClose()}>
+      <SheetContent className="w-full gap-0 sm:max-w-md">
+        {user && (
+          <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+            <SheetHeader className="border-b p-4 md:p-5">
+              <SheetTitle>Edit {user.name}</SheetTitle>
+              <SheetDescription>
+                <span className="font-mono text-xs">{user.id}</span> · joined{' '}
+                <RelativeTime value={user.createdAt} />
+              </SheetDescription>
+            </SheetHeader>
+
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 md:p-5">
+              <FieldGroup className="gap-4">
+                <Field>
+                  <FieldLabel htmlFor="edit-name">Full name</FieldLabel>
+                  <Input id="edit-name" required value={name} onChange={(e) => setName(e.target.value)} />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="edit-email">Email</FieldLabel>
+                  <Input
+                    id="edit-email"
                     type="email"
                     required
-                    placeholder="name@organization.com"
-                    value={editEmail}
-                    onChange={e => setEditEmail(e.target.value)}
-                    className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-800 placeholder-slate-400 px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                   />
-                </div>
+                  <FieldDescription>They sign in with this address.</FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="edit-role">Role</FieldLabel>
+                  <Select value={role} onValueChange={(v) => setRole(v as PlatformRole)}>
+                    <SelectTrigger id="edit-role" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ROLE_OPTIONS.map((r) => (
+                        <SelectItem key={r.value} value={r.value}>
+                          {r.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldDescription>Changing a role changes what they can open everywhere.</FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="edit-status">Status</FieldLabel>
+                  <Select value={status} onValueChange={setStatus}>
+                    <SelectTrigger id="edit-status" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {USER_STATUS_OPTIONS.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldDescription>Only active accounts can sign in.</FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel>Workspaces</FieldLabel>
+                  {workspaces.length === 0 ? (
+                    <p className="rounded-lg border px-3 py-2.5 text-sm text-muted-foreground">
+                      No active workspaces yet.
+                    </p>
+                  ) : (
+                    <div className="max-h-56 overflow-y-auto rounded-lg border">
+                      <ul className="divide-y">
+                        {workspaces.map((w) => (
+                          <li key={w.id}>
+                            <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm hover:bg-accent/50">
+                              <Checkbox
+                                checked={workspaceIds.includes(w.id)}
+                                onCheckedChange={() => toggleWorkspace(w.id)}
+                                aria-label={`Member of ${w.name}`}
+                              />
+                              <span className="min-w-0 truncate">{w.name}</span>
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <FieldDescription>The first one selected becomes their default workspace.</FieldDescription>
+                </Field>
+              </FieldGroup>
 
-                {/* Role dropdown */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Security Role</label>
-                  <select
-                    value={editRole}
-                    onChange={e => setEditRole(e.target.value as any)}
-                    className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-700 py-2.5 px-3.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
-                  >
-                    <option value="ORG_ADMIN">Organization Admin</option>
-                    <option value="PRINCIPAL">Principal</option>
-                    <option value="TEACHER">Teacher</option>
-                    <option value="STUDENT">Student</option>
-                  </select>
-                </div>
-
-                {/* Workspace checkboxes list for multi-select */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">
-                    Workspace Mappings <span className="text-slate-400 lowercase italic">(Select all that apply)</span>
-                  </label>
-                  <div className="max-h-36 overflow-y-auto border border-slate-200 rounded-xl p-3 bg-slate-50/50 space-y-2">
-                    {workspaces.length === 0 ? (
-                      <span className="text-xs text-slate-400 italic block">No workspaces available</span>
-                    ) : (
-                      workspaces.map(ws => {
-                        const isChecked = editWorkspaceIds.includes(ws.id);
-                        return (
-                          <label key={ws.id} className="flex items-center gap-2.5 text-xs text-slate-700 font-semibold cursor-pointer select-none py-0.5 hover:text-slate-900">
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={() => {
-                                if (isChecked) {
-                                  setEditWorkspaceIds(prev => prev.filter(id => id !== ws.id));
-                                } else {
-                                  setEditWorkspaceIds(prev => [...prev, ws.id]);
-                                }
-                              }}
-                              className="rounded text-teal-950 focus:ring-teal-950/20 w-4 h-4 border-slate-300"
-                            />
-                            <span>{ws.name}</span>
-                          </label>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-
-                {/* Status Selection */}
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block">System Status</label>
-                  <select
-                    value={editStatus}
-                    onChange={e => setEditStatus(e.target.value as any)}
-                    className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-700 py-2.5 px-3.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
-                  >
-                    <option value="ACTIVE">Active</option>
-                    <option value="INACTIVE">Inactive</option>
-                    <option value="INVITED">Invited (Awaiting Signup)</option>
-                  </select>
-                </div>
-
-                {/* Submission buttons */}
-                <div className="flex gap-3 pt-4 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => { setEditModalOpen(false); setEditingUser(null); }}
-                    className="flex-1 px-4 py-2.5 border border-slate-200 text-slate-600 font-semibold rounded-xl text-sm hover:bg-slate-50 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submittingEdit}
-                    className="flex-1 px-4 py-2.5 bg-teal-950 hover:bg-teal-900 text-white font-semibold rounded-xl text-sm transition-colors disabled:opacity-50"
-                  >
-                    {submittingEdit ? 'Saving...' : 'Save Changes'}
-                  </button>
-                </div>
-              </form>
+              {error && (
+                <p role="alert" className="mt-4 text-sm text-destructive">
+                  {error}
+                </p>
+              )}
             </div>
-          </div>
-        </div>
-      )}
-    </div>
+
+            <SheetFooter className="flex-row justify-end border-t p-4 md:p-5">
+              <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving && <Spinner />}
+                Save changes
+              </Button>
+            </SheetFooter>
+          </form>
+        )}
+      </SheetContent>
+    </Sheet>
   );
 }

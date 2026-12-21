@@ -162,6 +162,146 @@ export const getExamDetails = async (req: AuthRequest, res: Response): Promise<v
   }
 };
 
+/**
+ * Edit an exam after it was created.
+ *
+ * Safety rule, derived from what the attempt handlers read at run time:
+ *
+ * - `submitAttempt` recomputes both the score and `totalMarks` from the *current*
+ *   `ExamQuestion` rows, and `startAttempt` recomputes remaining time from the
+ *   *current* `durationMinutes`. So once a single attempt row exists for this exam —
+ *   in progress or already graded — changing the question set, the per-question marks
+ *   or the duration would re-mark papers that are already sat and shorten or lengthen
+ *   exams that are already running. Both are refused with `EXAM_HAS_ATTEMPTS`.
+ * - Everything else (title, instructions, subject, type, pass mark, shuffling) is
+ *   presentation or a threshold read at display time, never a stored mark, so it stays
+ *   editable at any point in the exam's life.
+ * - A teacher who replaces the question set of an approved exam sends it back to
+ *   `pending`, because the principal approved the questions that were on it, not the
+ *   ones being swapped in. A principal's own edit stays approved, exactly as
+ *   `createExam` treats a principal as the approver.
+ */
+export const updateExam = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const user = await loadRequestingUser(req);
+    if (!user || !user.workspaceId) {
+      res.status(400).json({ success: false, message: 'Workspace mapping not found.' });
+      return;
+    }
+
+    const { id } = req.params;
+    // Re-verify workspace ownership and class assignment exactly as the sibling
+    // handlers do, rather than trusting the id in the URL.
+    const { exam: existingExam, error } = await assertExamOwnership(id as string, user);
+    if (error) {
+      res.status(error.status).json({ success: false, message: error.message });
+      return;
+    }
+
+    const body = req.body as {
+      title?: string;
+      description?: string | null;
+      examType?: string;
+      subject?: string | null;
+      durationMinutes?: number;
+      passingPercentage?: number | null;
+      shuffleQuestions?: boolean;
+      shuffleOptions?: boolean;
+      questionIds?: { questionId: string; marks?: number; negativeMarks?: number }[];
+    };
+
+    if (body.examType && !EXAM_TYPES.includes(body.examType)) {
+      res.status(400).json({ success: false, message: `examType must be one of: ${EXAM_TYPES.join(', ')}` });
+      return;
+    }
+
+    const replacingQuestions = body.questionIds !== undefined;
+    const changingDuration =
+      body.durationMinutes !== undefined && body.durationMinutes !== existingExam!.durationMinutes;
+
+    const attemptCount = await prisma.examAttempt.count({ where: { examId: id as string } });
+    if (attemptCount > 0 && (replacingQuestions || changingDuration)) {
+      res.status(409).json({
+        success: false,
+        code: 'EXAM_HAS_ATTEMPTS',
+        message: replacingQuestions
+          ? 'Students have already attempted this exam, so its questions and marks cannot be changed. Close it and set a new exam instead.'
+          : 'Students have already attempted this exam, so its duration cannot be changed.',
+      });
+      return;
+    }
+
+    const questions = body.questionIds ?? [];
+    if (replacingQuestions) {
+      if (questions.length === 0) {
+        res.status(400).json({ success: false, message: 'An exam needs at least one question. Leave questionIds out to keep the current set.' });
+        return;
+      }
+      const uniqueIds = new Set(questions.map((q) => q.questionId));
+      if (uniqueIds.size !== questions.length) {
+        res.status(400).json({ success: false, message: 'The same question cannot appear twice on one exam.' });
+        return;
+      }
+      const validQuestions = await prisma.question.findMany({
+        where: { id: { in: [...uniqueIds] }, workspaceId: user.workspaceId },
+        select: { id: true },
+      });
+      if (validQuestions.length !== uniqueIds.size) {
+        res.status(400).json({ success: false, message: 'One or more questionIds are invalid or outside your workspace.' });
+        return;
+      }
+    }
+
+    const isPrincipal = user.role.toLowerCase() === 'principal';
+    const sendBackForApproval = replacingQuestions && !isPrincipal && existingExam!.reviewStatus === 'approved';
+
+    const data: Prisma.ExamUpdateInput = {
+      ...(body.title !== undefined ? { title: body.title } : {}),
+      ...(body.description !== undefined ? { description: body.description || null } : {}),
+      ...(body.examType !== undefined ? { examType: body.examType } : {}),
+      ...(body.subject !== undefined ? { subject: body.subject || null } : {}),
+      ...(body.durationMinutes !== undefined ? { durationMinutes: body.durationMinutes } : {}),
+      ...(body.passingPercentage !== undefined
+        ? { passingPercentage: body.passingPercentage === null ? null : Math.round(body.passingPercentage) }
+        : {}),
+      ...(body.shuffleQuestions !== undefined ? { shuffleQuestions: body.shuffleQuestions } : {}),
+      ...(body.shuffleOptions !== undefined ? { shuffleOptions: body.shuffleOptions } : {}),
+      ...(sendBackForApproval ? { reviewStatus: 'pending', reviewNote: null } : {}),
+    };
+
+    // One transaction so an exam is never left with the old questions deleted and the
+    // new ones un-written, which would leave a paper with nothing on it.
+    await prisma.$transaction(async (tx) => {
+      await tx.exam.update({ where: { id: id as string }, data });
+      if (replacingQuestions) {
+        await tx.examQuestion.deleteMany({ where: { examId: id as string } });
+        await tx.examQuestion.createMany({
+          data: questions.map((q, i) => ({
+            examId: id as string,
+            questionId: q.questionId,
+            order: i,
+            marks: q.marks ?? 1,
+            negativeMarks: q.negativeMarks ?? 0,
+          })),
+        });
+      }
+    });
+
+    const full = await prisma.exam.findUnique({
+      where: { id: id as string },
+      include: {
+        Class: { select: { id: true, name: true } },
+        examQuestions: { include: { Question: true }, orderBy: { order: 'asc' } },
+        _count: { select: { examQuestions: true, attempts: true } },
+      },
+    });
+
+    res.json({ success: true, data: full });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 export const updateExamStatus = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const user = await loadRequestingUser(req);
@@ -414,6 +554,9 @@ export const getExamResults = async (req: AuthRequest, res: Response): Promise<v
     const highest = scored.length > 0 ? Math.max(...scored.map((a) => a.percentage || 0)) : null;
     const lowest = scored.length > 0 ? Math.min(...scored.map((a) => a.percentage || 0)) : null;
 
+    // The attempt rows are already loaded, so carry the fields a teacher needs
+    // to read a result: whether it was submitted or auto-submitted, how long it
+    // took, and whether the student left the exam window.
     const leaderboard = attempts.map((a, i) => ({
       rank: i + 1,
       studentId: a.studentId,
@@ -421,6 +564,10 @@ export const getExamResults = async (req: AuthRequest, res: Response): Promise<v
       score: a.score,
       totalMarks: a.totalMarks,
       percentage: a.percentage,
+      status: a.status,
+      violationCount: a.violationCount,
+      startedAt: a.startedAt,
+      submittedAt: a.submittedAt,
     }));
 
     res.json({ success: true, data: { average, highest, lowest, attemptCount: attempts.length, leaderboard } });
@@ -475,7 +622,24 @@ export const listAvailableExams = async (req: AuthRequest, res: Response): Promi
       orderBy: { createdAt: 'desc' },
     });
 
-    res.json({ success: true, data: exams });
+    // `totalMarks` belongs here, with the rule that decides which exams this student may
+    // see. It used to be missing, so the Next route handler in front of this endpoint
+    // queried `ExamQuestion` directly to add it — a second database round trip, and a
+    // second place that had to agree about what an exam is worth. One query covers the
+    // whole page; an exam with no questions is 0, not absent.
+    const marks = exams.length
+      ? await prisma.examQuestion.groupBy({
+          by: ['examId'],
+          where: { examId: { in: exams.map((e) => e.id) } },
+          _sum: { marks: true },
+        })
+      : [];
+    const totalByExam = new Map(marks.map((row) => [row.examId, row._sum.marks ?? 0]));
+
+    res.json({
+      success: true,
+      data: exams.map((exam) => ({ ...exam, totalMarks: totalByExam.get(exam.id) ?? 0 })),
+    });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -625,7 +789,9 @@ export const submitAttempt = async (req: AuthRequest, res: Response): Promise<vo
       return;
     }
     if (attempt.status !== 'in_progress') {
-      res.json({ success: true, message: 'Already submitted.' });
+      // Return the attempt itself, not a bare message: a client that retries a
+      // submit after a dropped connection needs the score to show the student.
+      res.json({ success: true, message: 'Already submitted.', data: attempt });
       return;
     }
 
@@ -731,6 +897,21 @@ export const recordViolation = async (req: AuthRequest, res: Response): Promise<
     const attempt = await prisma.examAttempt.findUnique({ where: { id: attemptId as string } });
     if (!attempt || attempt.studentId !== user.id) {
       res.status(404).json({ success: false, message: 'Attempt not found.' });
+      return;
+    }
+
+    // Re-verify tenant scoping on the parent exam, as autosave and submit do.
+    const parentExam = await prisma.exam.findUnique({ where: { id: attempt.examId }, select: { workspaceId: true } });
+    if (!parentExam || parentExam.workspaceId !== user.workspaceId) {
+      res.status(404).json({ success: false, message: 'Attempt not found.' });
+      return;
+    }
+
+    // A submitted attempt is a closed record. Without this guard, a tab left
+    // open after submission keeps inflating the violation count on a finished
+    // paper that the student can no longer affect.
+    if (attempt.status !== 'in_progress') {
+      res.json({ success: true, data: { violationCount: attempt.violationCount } });
       return;
     }
 

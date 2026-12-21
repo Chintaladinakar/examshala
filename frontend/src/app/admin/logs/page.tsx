@@ -1,300 +1,203 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { fetchJson } from '@/lib/api';
+import * as React from 'react';
+import { RotateCw } from 'lucide-react';
+import { MetadataPopover, prettyAction, prettyEntity, type AuditLog } from '@/components/admin/audit';
+import { RelativeTime } from '@/components/app/relative-time';
+import { TableEmptyRow, TableFrame, TableLoadingRows } from '@/components/app/data-table';
+import { PageHeader } from '@/components/app/page-header';
+import { ErrorState } from '@/components/app/states';
+import { SearchInput, Toolbar } from '@/components/app/toolbar';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { api } from '@/lib/api';
+import { formatNumber, pluralize } from '@/lib/format';
 
-interface Log {
-  id: string;
-  userId: string;
-  userName: string;
-  userEmail: string;
-  action: string;
-  entity: string;
-  entityId: string;
-  createdAt: string;
-  metadata?: any;
-}
+const ALL = '__all__';
+const COLUMNS = 5;
+/** The backend caps `/api/admin/logs` at the 200 most recent entries. */
+const SERVER_LIMIT = 200;
 
-export default function AuditLogsPage() {
-  const [logs, setLogs] = useState<Log[]>([]);
-  const [filteredLogs, setFilteredLogs] = useState<Log[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export default function AdminLogsPage() {
+  const [logs, setLogs] = React.useState<AuditLog[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<unknown>(null);
+  const [search, setSearch] = React.useState('');
+  const [actionFilter, setActionFilter] = React.useState(ALL);
+  const [entityFilter, setEntityFilter] = React.useState(ALL);
 
-  // Expanded log IDs for metadata viewing
-  const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
-
-  // Filters State
-  const [userSearch, setUserSearch] = useState('');
-  const [actionFilter, setActionFilter] = useState('');
-  const [entityFilter, setEntityFilter] = useState('');
-
-  const loadLogs = async () => {
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      setLoading(true);
-      setError(null);
-
-      // We fetch all recent logs and filter client-side for dynamic reactivity. This goes
-      // through the authenticated same-origin proxy, which forwards the HttpOnly session
-      // cookie to the backend server-side.
-      const response = await fetchJson<{ success: boolean; data: Log[] }>('/api/proxy/api/admin/logs');
-      setLogs(response.data || []);
-    } catch (err: any) {
-      console.error('Failed to fetch audit logs:', err);
-      setError(err.message || 'Failed to sync with central audit log stream.');
+      const data = await api.get<AuditLog[]>('/api/proxy/api/admin/logs');
+      setLogs(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err);
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadLogs();
   }, []);
 
-  // Apply filters client-side
-  useEffect(() => {
-    let result = [...logs];
+  React.useEffect(() => {
+    void load();
+  }, [load]);
 
-    // Search filter
-    if (userSearch.trim()) {
-      const searchLower = userSearch.toLowerCase();
-      result = result.filter(
-        log =>
-          (log.userName && log.userName.toLowerCase().includes(searchLower)) ||
-          (log.userEmail && log.userEmail.toLowerCase().includes(searchLower)) ||
-          (log.userId && log.userId.toLowerCase().includes(searchLower))
-      );
-    }
+  // The action and entity vocabularies are free-form strings, so the filters are
+  // built from what is actually in the log rather than a hardcoded list.
+  const actions = React.useMemo(
+    () => Array.from(new Set(logs.map((l) => l.action).filter(Boolean))).sort(),
+    [logs]
+  );
+  const entities = React.useMemo(
+    () => Array.from(new Set(logs.map((l) => l.entity).filter(Boolean))).sort(),
+    [logs]
+  );
 
-    // Action filter
-    if (actionFilter) {
-      result = result.filter(log => log.action === actionFilter);
-    }
-
-    // Entity filter
-    if (entityFilter) {
-      result = result.filter(log => log.entity === entityFilter);
-    }
-
-    setFilteredLogs(result);
-  }, [logs, userSearch, actionFilter, entityFilter]);
-
-  const toggleExpandLog = (id: string) => {
-    setExpandedLogId(prev => (prev === id ? null : id));
-  };
+  const filtered = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return logs.filter((l) => {
+      const matchesText =
+        !q || `${l.userName ?? ''} ${l.userEmail ?? ''} ${l.userId ?? ''} ${l.entityId ?? ''}`.toLowerCase().includes(q);
+      const matchesAction = actionFilter === ALL || l.action === actionFilter;
+      const matchesEntity = entityFilter === ALL || l.entity === entityFilter;
+      return matchesText && matchesAction && matchesEntity;
+    });
+  }, [logs, search, actionFilter, entityFilter]);
 
   return (
-    <div className="space-y-8">
-      {/* Title Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">Audit Logs Explorer</h2>
-          <p className="text-slate-500 mt-1">Platform monitor logging all security events, user status toggles, and tenant configurations.</p>
-        </div>
-        <button
-          onClick={loadLogs}
-          className="inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-700 font-semibold px-4 py-2 rounded-xl text-sm transition-all border border-slate-200 shadow-sm shrink-0"
-        >
-          <svg className="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 8H18.2" />
-          </svg>
-          Sync Feed
-        </button>
-      </div>
+    <>
+      <PageHeader
+        title="Audit log"
+        description={
+          // Not just `loading`: on a failed load the list is empty, and a count
+          // derived from it would state a figure the server never returned.
+          loading || error
+            ? 'Who changed what across the platform.'
+            : `The ${pluralize(logs.length, 'most recent event')} recorded across the platform.`
+        }
+        actions={
+          <Button variant="outline" onClick={() => void load()}>
+            <RotateCw className={loading ? 'animate-spin' : undefined} />
+            Refresh
+          </Button>
+        }
+      />
 
-      {/* Filters bar */}
-      <div className="bg-white p-5 rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_rgba(0,0,0,0.01)] grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
-        {/* User Search */}
-        <div className="relative">
-          <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-            <svg className="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </span>
-          <input
-            type="text"
-            placeholder="Search by actor name or email..."
-            value={userSearch}
-            onChange={e => setUserSearch(e.target.value)}
-            className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-800 placeholder-slate-400 pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
-          />
-        </div>
+      <Toolbar>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search by actor or target ID" />
+        <Select value={actionFilter} onValueChange={setActionFilter}>
+          <SelectTrigger className="w-52" size="sm" aria-label="Filter by action">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All actions</SelectItem>
+            {actions.map((a) => (
+              <SelectItem key={a} value={a}>
+                {prettyAction(a)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={entityFilter} onValueChange={setEntityFilter}>
+          <SelectTrigger className="w-40" size="sm" aria-label="Filter by entity">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All targets</SelectItem>
+            {entities.map((e) => (
+              <SelectItem key={e} value={e}>
+                {prettyEntity(e)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Toolbar>
 
-        {/* Action Select */}
-        <div>
-          <select
-            value={actionFilter}
-            onChange={e => setActionFilter(e.target.value)}
-            className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-700 py-2.5 px-3.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
-          >
-            <option value="">All Operation Actions</option>
-            <option value="USER_CREATED">USER_CREATED (Creation)</option>
-            <option value="WORKSPACE_CREATED">WORKSPACE_CREATED (Creation)</option>
-            <option value="INVITE_SENT">INVITE_SENT (Dispatched)</option>
-            <option value="ROLE_ASSIGNED">ROLE_ASSIGNED (Updates)</option>
-          </select>
-        </div>
-
-        {/* Entity Select */}
-        <div>
-          <select
-            value={entityFilter}
-            onChange={e => setEntityFilter(e.target.value)}
-            className="w-full bg-slate-50/50 hover:bg-slate-50 focus:bg-white text-slate-700 py-2.5 px-3.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-teal-950/20 focus:border-teal-950 transition-all text-sm"
-          >
-            <option value="">All Target Entities</option>
-            <option value="USER">USER</option>
-            <option value="WORKSPACE">WORKSPACE</option>
-            <option value="INVITE">INVITE</option>
-            <option value="SYSTEM">SYSTEM</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Logs Table Container */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-[0_4px_20px_rgba(0,0,0,0.01)] overflow-hidden">
-        {loading && logs.length === 0 ? (
-          <div className="p-12 text-center text-slate-400 space-y-4 animate-pulse">
-            <div className="w-12 h-12 bg-slate-100 rounded-full mx-auto flex items-center justify-center text-2xl">📋</div>
-            <div className="text-sm font-semibold">Loading system audit trail...</div>
-          </div>
-        ) : error ? (
-          <div className="p-12 text-center max-w-md mx-auto text-rose-600">
-            <span className="text-2xl block mb-2">⚠️</span>
-            <p className="text-sm font-bold">{error}</p>
-            <button
-              onClick={() => loadLogs()}
-              className="mt-4 px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-lg transition-all"
-            >
-              Retry Connection
-            </button>
-          </div>
-        ) : filteredLogs.length === 0 ? (
-          <div className="p-16 text-center text-slate-400 space-y-2">
-            <span className="text-3xl block">📋</span>
-            <h3 className="font-bold text-slate-700">No events matched filters</h3>
-            <p className="text-xs max-w-xs mx-auto">Try clearing search phrases or selection filters.</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50/50 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                  <th className="w-8 px-4 py-4"></th>
-                  <th className="px-6 py-4">Administrative Event</th>
-                  <th className="px-6 py-4">Acting User</th>
-                  <th className="px-6 py-4">Target Entity</th>
-                  <th className="px-6 py-4">Timestamp</th>
-                  <th className="px-6 py-4 text-right">Details</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredLogs.map(log => {
-                  const isExpanded = expandedLogId === log.id;
-                  const logDate = new Date(log.createdAt).toLocaleDateString('en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                  });
-
-                  // Badges
-                  let entityBadge = 'bg-slate-100 text-slate-700 border-slate-200';
-                  if (log.entity === 'USER') entityBadge = 'bg-teal-50 text-teal-850 border-teal-100';
-                  if (log.entity === 'WORKSPACE') entityBadge = 'bg-indigo-50 text-indigo-850 border-indigo-100';
-                  if (log.entity === 'INVITE') entityBadge = 'bg-amber-50 text-amber-850 border-amber-100';
-
-                  let actionIcon = '⚙️';
-                  if (log.action === 'USER_CREATED') actionIcon = '👤';
-                  if (log.action === 'WORKSPACE_CREATED') actionIcon = '🏢';
-                  if (log.action === 'INVITE_SENT') actionIcon = '✉️';
-                  if (log.action === 'ROLE_ASSIGNED') actionIcon = '🔑';
-
-                  return (
-                    <React.Fragment key={log.id}>
-                      <tr 
-                        className={`hover:bg-slate-50/40 transition-colors cursor-pointer ${isExpanded ? 'bg-slate-50/20' : ''}`}
-                        onClick={() => toggleExpandLog(log.id)}
+      {error && !loading ? (
+        <TableFrame>
+          <ErrorState error={error} title="The audit log didn’t load" onRetry={() => void load()} />
+        </TableFrame>
+      ) : (
+        <TableFrame>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="pl-4">Event</TableHead>
+                <TableHead>Actor</TableHead>
+                <TableHead className="hidden md:table-cell">Target</TableHead>
+                <TableHead>When</TableHead>
+                <TableHead className="w-24 pr-4 text-right">Details</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableLoadingRows columns={COLUMNS} />
+              ) : filtered.length === 0 ? (
+                logs.length === 0 ? (
+                  <TableEmptyRow
+                    columns={COLUMNS}
+                    title="No events recorded"
+                    description="Approving a workspace, inviting someone or changing an account writes an entry here."
+                  />
+                ) : (
+                  <TableEmptyRow
+                    columns={COLUMNS}
+                    title="No events match"
+                    description="Try a different search, or clear the action and target filters."
+                    action={
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          setSearch('');
+                          setActionFilter(ALL);
+                          setEntityFilter(ALL);
+                        }}
                       >
-                        <td className="pl-4 pr-1 py-4 text-center">
-                          <span className={`text-[10px] text-slate-400 block transition-transform duration-250 ${isExpanded ? 'rotate-90' : ''}`}>
-                            ▶
-                          </span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0 text-sm">
-                              {actionIcon}
-                            </div>
-                            <span className="font-bold text-slate-800 text-sm">{log.action}</span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div>
-                            <div className="font-semibold text-slate-800 text-xs">{log.userName || 'System (Cron/Daemon)'}</div>
-                            {log.userEmail && <div className="text-slate-400 text-[10px]">{log.userEmail}</div>}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-1.5">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${entityBadge}`}>
-                              {log.entity}
-                            </span>
-                            <span className="text-[10px] text-slate-450 font-mono">
-                              ID: {log.entityId ? log.entityId.substring(0, 8) : 'N/A'}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className="text-xs text-slate-400 font-semibold">{logDate}</span>
-                        </td>
-                        <td className="px-6 py-4 text-right">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleExpandLog(log.id);
-                            }}
-                            className="text-xs font-bold text-teal-700 hover:text-teal-900 hover:underline bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-100"
-                          >
-                            {isExpanded ? 'Collapse' : 'Audit Data'}
-                          </button>
-                        </td>
-                      </tr>
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                )
+              ) : (
+                filtered.map((l) => (
+                  <TableRow key={l.id}>
+                    <TableCell className="pl-4 font-medium">{prettyAction(l.action)}</TableCell>
+                    <TableCell className="max-w-[16rem]">
+                      <div className="min-w-0">
+                        <p className="truncate">{l.userName || 'System'}</p>
+                        <p className="truncate text-xs text-muted-foreground">{l.userEmail || l.userId}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell className="hidden max-w-[16rem] md:table-cell">
+                      <div className="min-w-0">
+                        <p className="truncate">{prettyEntity(l.entity)}</p>
+                        {l.entityId && (
+                          <p className="truncate font-mono text-xs text-muted-foreground">{l.entityId}</p>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      <RelativeTime value={l.createdAt} />
+                    </TableCell>
+                    <TableCell className="pr-4 text-right">
+                      <MetadataPopover metadata={l.metadata} />
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableFrame>
+      )}
 
-                      {/* Expandable metadata inspector */}
-                      {isExpanded && (
-                        <tr className="bg-slate-50/50">
-                          <td colSpan={6} className="px-10 py-4.5 border-t border-slate-100/50">
-                            <div className="space-y-3">
-                              <div className="text-[11px] font-bold text-slate-450 uppercase tracking-wider">
-                                System Audit AuditMetadata Details
-                              </div>
-                              <pre className="text-[11.5px] text-slate-700 bg-slate-800/90 text-teal-350 p-4.5 rounded-xl overflow-x-auto font-mono max-w-full leading-relaxed shadow-inner">
-                                {JSON.stringify({
-                                  eventId: log.id,
-                                  actionType: log.action,
-                                  targetEntity: log.entity,
-                                  targetId: log.entityId,
-                                  triggeringUserId: log.userId,
-                                  triggeringUserEmail: log.userEmail,
-                                  timestamp: log.createdAt,
-                                  customMetadataPayload: log.metadata || {}
-                                }, null, 2)}
-                              </pre>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    </div>
+      {!loading && !error && logs.length >= SERVER_LIMIT && (
+        <p className="mt-4 text-xs text-muted-foreground">
+          Showing the {formatNumber(SERVER_LIMIT)} most recent events. Older entries are kept in the database but are
+          not served here.
+        </p>
+      )}
+    </>
   );
 }

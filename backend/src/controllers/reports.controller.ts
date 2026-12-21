@@ -26,7 +26,11 @@ export const getReports = async (req: AuthRequest, res: Response): Promise<void>
         const links = await prisma.classTeacher.findMany({ where: { teacherId: user.id }, select: { classId: true } });
         const classIds = links.map((l) => l.classId);
         const classStudents = await prisma.classStudent.findMany({ where: { classId: { in: classIds } }, select: { studentId: true } });
-        studentWhere = { id: { in: classStudents.map((s) => s.studentId) } };
+        // Narrowed by class membership, but still bounded by the workspace and
+        // the student role: a class link is not on its own a reason to put a
+        // person in a teacher's report, and the principal's view is filtered
+        // exactly this way.
+        studentWhere = { id: { in: classStudents.map((s) => s.studentId) }, workspaceId: user.workspaceId, role: 'student' };
       }
 
       const studentUsers = await prisma.user.findMany({
@@ -134,7 +138,21 @@ export const getReports = async (req: AuthRequest, res: Response): Promise<void>
       const classes = tutorClasses.map((tc) => tc.Class);
       const classIds = classes.map((c) => c.id);
 
-      const studentLinks = await prisma.classStudent.findMany({ where: { classId: { in: classIds } }, select: { studentId: true } });
+      // Bound at the membership, not at the results: a `ClassStudent` row pointing at a
+      // user from another workspace would otherwise put their marks in this tutor's
+      // report. Filtering the links is enough — every id passed on below has already
+      // been checked — so there is no need to reach through `Result` to do it.
+      const studentLinks = await prisma.classStudent.findMany({
+        where: {
+          classId: { in: classIds },
+          Student: {
+            workspaceId: user.workspaceId,
+            role: { equals: 'student', mode: 'insensitive' },
+            deletedAt: null,
+          },
+        },
+        select: { studentId: true },
+      });
       const classResults = await prisma.result.findMany({ where: { studentId: { in: studentLinks.map((s) => s.studentId) } }, orderBy: { createdAt: 'desc' } });
 
       res.json({ success: true, data: { isSummary: false, isTutor: true, tutor: userInfo, classes, attendance, classResults } });

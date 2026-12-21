@@ -6,6 +6,7 @@ import {
   autosaveAnswerSchema,
   submitAttemptSchema,
   createExamSchema,
+  updateExamSchema,
   updateExamStatusSchema,
   reviewExamSchema,
 } from '../schemas/exams.schemas';
@@ -20,6 +21,7 @@ router.post('/', requirePermission('exam.manage'), validateBody(createExamSchema
 router.get('/', requirePermission('exam.view'), controller.getExams);
 router.get('/institution-summary', requirePermission('exam.view'), controller.getInstitutionExamSummary);
 router.get('/:id', requirePermission('exam.view'), controller.getExamDetails);
+router.patch('/:id', requirePermission('exam.manage'), validateBody(updateExamSchema), controller.updateExam);
 router.patch('/:id/status', requirePermission('exam.manage'), validateBody(updateExamStatusSchema), controller.updateExamStatus);
 router.patch('/:id/review', requirePermission('exam.approve'), validateBody(reviewExamSchema), controller.reviewExam);
 router.delete('/:id', requirePermission('exam.manage'), controller.deleteExam);

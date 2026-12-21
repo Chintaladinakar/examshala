@@ -8,6 +8,25 @@ import { isMailConfigured, sendUserInvitationEmail } from '../services/mail.serv
 import * as parentLinkService from '../services/parentLink.service';
 import logger from '../lib/logger';
 
+/**
+ * Every role a platform administrator is allowed to put on an account, as the
+ * database stores them (lowercase). `tutor` is the legacy spelling of `teacher`
+ * and is accepted because existing rows use it.
+ *
+ * This is the single list for the whole admin surface on purpose. It used to be
+ * duplicated, and `editUser` had no list at all: `PUT /api/admin/users/:id`
+ * wrote `role` through verbatim while `POST /api/admin/assign-role` validated
+ * it, so an administrator could mint a `superadmin` — a role no sign-up path can
+ * produce and which opens the separate `/api/superadmin` route group — or store
+ * an arbitrary typo that no permission check recognises.
+ */
+const ASSIGNABLE_ROLES = ['org_admin', 'principal', 'teacher', 'tutor', 'student', 'parent'] as const;
+
+function normalizeAssignableRole(role: unknown): string | null {
+  const value = String(role ?? '').trim().toLowerCase();
+  return (ASSIGNABLE_ROLES as readonly string[]).includes(value) ? value : null;
+}
+
 // -------------------------------------------------------------
 // 1. USER CONTROLLERS
 // -------------------------------------------------------------
@@ -80,6 +99,19 @@ export const updateUserStatus = async (req: AuthRequest, res: Response): Promise
       return;
     }
 
+    // Deactivating your own account signs you straight out of the only surface that
+    // could undo it. The row menu already refuses it; this is the same rule where it
+    // can actually be relied on, and it also covers the bulk path, which selects by
+    // checkbox and did not exclude the signed-in administrator.
+    if (req.user?.userId && req.user.userId === id && status === 'INACTIVE') {
+      res.status(400).json({
+        success: false,
+        code: 'CANNOT_MODIFY_SELF',
+        message: 'You cannot deactivate your own account. Ask another platform administrator.',
+      });
+      return;
+    }
+
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) {
       res.status(404).json({
@@ -105,7 +137,9 @@ export const updateUserStatus = async (req: AuthRequest, res: Response): Promise
     const actorId = req.user?.userId || 'system';
     await createSystemLog({
       userId: actorId,
-      action: 'ROLE_ASSIGNED', // Toggling status/role mapping falls under this
+      // Not ROLE_ASSIGNED: nothing about the role changed, and the audit screen
+      // showed every deactivation as "Role assigned".
+      action: 'USER_UPDATED',
       entity: 'USER',
       entityId: id,
       metadata: { email: user.email, status, action: 'STATUS_TOGGLED' },
@@ -129,6 +163,38 @@ export const editUser = async (req: AuthRequest, res: Response): Promise<void> =
   try {
     const id = req.params.id as string;
     const { name, email, role, workspaceId, workspaceIds, status } = req.body;
+
+    // Validate before touching anything: `role` and `status` are free-text columns
+    // that the whole permission system reads, so an unrecognised value here is not
+    // a cosmetic problem — it either unlocks a route group no sign-up path can
+    // reach (`superadmin`) or leaves an account with a role nothing matches.
+    let normalizedRole: string | undefined;
+    if (role !== undefined) {
+      const valid = normalizeAssignableRole(role);
+      if (!valid) {
+        res.status(400).json({
+          success: false,
+          code: 'INVALID_ROLE',
+          message: `Role must be one of: ${ASSIGNABLE_ROLES.join(', ')}`,
+        });
+        return;
+      }
+      normalizedRole = valid;
+    }
+
+    let normalizedStatus: string | undefined;
+    if (status !== undefined) {
+      const value = String(status).trim().toUpperCase();
+      if (!['ACTIVE', 'INACTIVE', 'INVITED'].includes(value)) {
+        res.status(400).json({
+          success: false,
+          code: 'INVALID_STATUS',
+          message: 'Status must be ACTIVE, INACTIVE or INVITED',
+        });
+        return;
+      }
+      normalizedStatus = value;
+    }
 
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) {
@@ -156,10 +222,10 @@ export const editUser = async (req: AuthRequest, res: Response): Promise<void> =
       }
       updateData.email = email;
     }
-    if (role !== undefined) updateData.role = role;
-    if (status !== undefined) {
-      updateData.status = status;
-      updateData.isActive = status === 'ACTIVE';
+    if (normalizedRole !== undefined) updateData.role = normalizedRole;
+    if (normalizedStatus !== undefined) {
+      updateData.status = normalizedStatus;
+      updateData.isActive = normalizedStatus === 'ACTIVE';
     }
 
     let activeWorkspaceId = workspaceId;
@@ -176,6 +242,8 @@ export const editUser = async (req: AuthRequest, res: Response): Promise<void> =
       data: updateData,
     });
 
+    const membershipRole = (normalizedRole ?? user.role ?? '').toLowerCase();
+
     if (Array.isArray(workspaceIds)) {
       // 1. Delete memberships no longer assigned
       await prisma.workspaceMembership.deleteMany({
@@ -191,11 +259,11 @@ export const editUser = async (req: AuthRequest, res: Response): Promise<void> =
           where: {
             userId_workspaceId: { userId: id, workspaceId: wsId },
           },
-          update: { role: (role || user.role).toLowerCase() },
+          update: { role: membershipRole },
           create: {
             userId: id,
             workspaceId: wsId,
-            role: (role || user.role).toLowerCase(),
+            role: membershipRole,
           },
         });
       }
@@ -205,11 +273,11 @@ export const editUser = async (req: AuthRequest, res: Response): Promise<void> =
           where: {
             userId_workspaceId: { userId: id, workspaceId },
           },
-          update: { role: (role || user.role).toLowerCase() },
+          update: { role: membershipRole },
           create: {
             userId: id,
             workspaceId,
-            role: (role || user.role).toLowerCase(),
+            role: membershipRole,
           },
         });
       } else if (user.workspaceId) {
@@ -219,7 +287,11 @@ export const editUser = async (req: AuthRequest, res: Response): Promise<void> =
       }
     }
 
-    if (role !== undefined && role !== 'PRINCIPAL') {
+    // Only demoting someone out of the principal role should release the workspaces
+    // they lead. The comparison used to be `role !== 'PRINCIPAL'` against a column
+    // that stores `principal`, so *promoting* an account to principal stripped it of
+    // every workspace it already led, leaving those workspaces with no owner.
+    if (normalizedRole !== undefined && normalizedRole !== 'principal') {
       await prisma.workspace.updateMany({
         where: { principalId: id },
         data: { principalId: null },
@@ -227,12 +299,22 @@ export const editUser = async (req: AuthRequest, res: Response): Promise<void> =
     }
 
     const actorId = req.user?.userId || 'system';
+    const roleChanged = normalizedRole !== undefined && normalizedRole !== (user.role || '').toLowerCase();
     await createSystemLog({
       userId: actorId,
-      action: 'ROLE_ASSIGNED',
+      // A role change is the one edit that changes what this account can reach, so
+      // it is recorded as its own action instead of hiding inside a generic update.
+      action: roleChanged ? 'ROLE_ASSIGNED' : 'USER_UPDATED',
       entity: 'USER',
       entityId: id,
-      metadata: { email: updatedUser.email, name, role, workspaceId, status, action: 'USER_EDITED' },
+      metadata: {
+        email: updatedUser.email,
+        name,
+        ...(normalizedRole !== undefined ? { role: normalizedRole, previousRole: user.role } : {}),
+        workspaceId,
+        ...(normalizedStatus !== undefined ? { status: normalizedStatus } : {}),
+        action: 'USER_EDITED',
+      },
     });
 
     res.status(200).json({
@@ -252,6 +334,17 @@ export const editUser = async (req: AuthRequest, res: Response): Promise<void> =
 export const deleteUser = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const id = req.params.id as string;
+
+    // Same reason as updateUserStatus: an administrator deleting their own account
+    // locks themselves out irreversibly, and the bulk path could select it.
+    if (req.user?.userId && req.user.userId === id) {
+      res.status(400).json({
+        success: false,
+        code: 'CANNOT_MODIFY_SELF',
+        message: 'You cannot delete your own account. Ask another platform administrator.',
+      });
+      return;
+    }
 
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) {
@@ -287,7 +380,7 @@ export const deleteUser = async (req: AuthRequest, res: Response): Promise<void>
     const actorId = req.user?.userId || 'system';
     await createSystemLog({
       userId: actorId,
-      action: 'ROLE_ASSIGNED',
+      action: 'USER_DELETED',
       entity: 'USER',
       entityId: id,
       metadata: { email: user.email, name: user.name, action: 'USER_DELETED' },
@@ -295,7 +388,9 @@ export const deleteUser = async (req: AuthRequest, res: Response): Promise<void>
 
     res.status(200).json({
       success: true,
-      message: 'User deleted and removed from the system successfully',
+      // The account is disabled, not erased — see the comment on the update above.
+      // The old message claimed it was "removed from the system", which it is not.
+      message: 'User deleted. The account can no longer sign in and its records are kept.',
     });
   } catch (error: any) {
     res.status(500).json({
@@ -393,25 +488,30 @@ export const createWorkspace = async (req: AuthRequest, res: Response): Promise<
     };
     const workspaceId = await generateWorkspaceId();
 
-    const workspace = await prisma.workspace.create({
-      data: {
-        id: workspaceId,
-        name,
-        createdBy: actorId,
-        principalId: principalId || null,
-      },
-    });
-
-    // If a principal was specified at creation, log the mapping membership
-    if (principalId) {
-      await prisma.workspaceMembership.create({
+    // A workspace whose `principalId` points at someone with no membership in it is
+    // a half-created institution: the pointer says they own it, nothing grants them
+    // access. The two writes used to be separate, so a failure between them left
+    // exactly that. One transaction, and `upsert` rather than `create` so re-running
+    // it cannot fail on a membership that already exists.
+    const [workspace] = await prisma.$transaction([
+      prisma.workspace.create({
         data: {
-          userId: principalId,
-          workspaceId: workspace.id,
-          role: 'principal',
+          id: workspaceId,
+          name,
+          createdBy: actorId,
+          principalId: principalId || null,
         },
-      });
-    }
+      }),
+      ...(principalId
+        ? [
+            prisma.workspaceMembership.upsert({
+              where: { userId_workspaceId: { userId: principalId, workspaceId } },
+              update: { role: 'principal' },
+              create: { userId: principalId, workspaceId, role: 'principal' },
+            }),
+          ]
+        : []),
+    ]);
 
     // Audit Logging
     await createSystemLog({
@@ -460,8 +560,11 @@ export const assignPrincipal = async (req: AuthRequest, res: Response): Promise<
       return;
     }
 
+    // `User.role` stores `principal`, not `PRINCIPAL`, so comparing against the
+    // upper-case spelling refused every real principal and made this endpoint
+    // impossible to use. Case-insensitive, like `authorizeRoles`.
     const principal = await prisma.user.findUnique({ where: { id: principalId } });
-    if (!principal || principal.role !== 'PRINCIPAL') {
+    if (!principal || (principal.role || '').toLowerCase() !== 'principal') {
       res.status(400).json({
         success: false,
         code: 'INVALID_PRINCIPAL',
@@ -524,7 +627,13 @@ export const assignPrincipal = async (req: AuthRequest, res: Response): Promise<
 
 export const getAllInvites = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
+    // `Invite` is one of the tenant-scoped models in lib/prisma.ts: a findMany with
+    // no `workspaceId` in its where gets the caller's own workspace injected. That
+    // is right everywhere else and wrong here — this is the platform-wide list.
+    // Naming the key (even as undefined, which Prisma ignores) opts out explicitly,
+    // so an administrator who also belongs to a workspace still sees every row.
     const invites = await prisma.invite.findMany({
+      where: { workspaceId: undefined },
       orderBy: { createdAt: 'desc' },
     });
 
@@ -554,8 +663,12 @@ export const sendInvite = async (req: AuthRequest, res: Response): Promise<void>
       return;
     }
 
-    const validRoles = ['ORG_ADMIN', 'PRINCIPAL', 'TEACHER', 'STUDENT'];
-    if (!validRoles.includes(role)) {
+    // `User.role` is stored lowercase everywhere else (signup, the seed script,
+    // workspace membership), so normalise here rather than writing a second
+    // casing into the same column. Either case is accepted from the client.
+    const validRoles = ['org_admin', 'principal', 'teacher', 'student'];
+    const normalizedRole = String(role).toLowerCase();
+    if (!validRoles.includes(normalizedRole)) {
       res.status(400).json({
         success: false,
         code: 'INVALID_ROLE',
@@ -587,7 +700,7 @@ export const sendInvite = async (req: AuthRequest, res: Response): Promise<void>
     const invite = await prisma.invite.create({
       data: {
         email,
-        role,
+        role: normalizedRole,
         workspaceId: workspaceId || null,
         status: 'PENDING',
       },
@@ -635,7 +748,7 @@ export const sendInvite = async (req: AuthRequest, res: Response): Promise<void>
       }
       return `${prefix}${Math.random().toString(36).substring(2, 7).toUpperCase()}`;
     };
-    const userId = await generateFancyUserId(role);
+    const userId = await generateFancyUserId(normalizedRole);
 
     const pendingUser = await prisma.user.create({
       data: {
@@ -643,7 +756,7 @@ export const sendInvite = async (req: AuthRequest, res: Response): Promise<void>
         name: email.split('@')[0],
         email,
         passwordHash,
-        role,
+        role: normalizedRole,
         status: 'INVITED',
         isActive: false, // Inactive until registered/accepted
         workspaceId: activeWorkspaceId || null,
@@ -808,15 +921,18 @@ export const assignRoleController = async (req: AuthRequest, res: Response): Pro
       return;
     }
 
-    const validRoles = ['org_admin', 'principal', 'teacher', 'tutor', 'student'];
-    if (!validRoles.includes(String(role).toLowerCase())) {
-      res.status(400).json({ success: false, code: 'INVALID_ROLE', message: `Role must be one of: ${validRoles.join(', ')}` });
+    // Same allowlist as `editUser` — see ASSIGNABLE_ROLES. The two used to carry
+    // their own lists and drifted apart, which is how the unvalidated one became
+    // a way to mint a role the validated one refuses.
+    const normalizedRole = normalizeAssignableRole(role);
+    if (!normalizedRole) {
+      res.status(400).json({ success: false, code: 'INVALID_ROLE', message: `Role must be one of: ${ASSIGNABLE_ROLES.join(', ')}` });
       return;
     }
 
     const updatedUser = await prisma.user.update({
       where: { email },
-      data: { role: String(role).toLowerCase() },
+      data: { role: normalizedRole },
     });
 
     const actorId = req.user?.userId || 'system';
@@ -899,7 +1015,49 @@ export const deleteWorkspace = async (req: AuthRequest, res: Response): Promise<
       return;
     }
 
-    await prisma.workspace.delete({ where: { id } });
+    /**
+     * Every `workspaceId` foreign key cascades, so a plain delete here destroys the
+     * institution's exams, questions, attempts, results, materials, uploads,
+     * timetable, classes, subjects, conversations and notifications, permanently
+     * and with nothing to undo it from. Worse, `User.workspaceId` carries no
+     * foreign key at all: the accounts themselves survive, still pointing at a
+     * workspace that no longer exists, so their members can sign in to an empty
+     * shell forever.
+     *
+     * Suspending is the reversible action the admin panel actually offers (PATCH
+     * /api/admin/workspaces with `action: "suspend"`), and it is what the
+     * Workspaces screen uses. So this endpoint now deletes only a workspace that
+     * holds nothing, and says which rows are in the way otherwise, instead of
+     * taking an institution's history with it.
+     */
+    const [members, classes, exams, questions, materials, results] = await Promise.all([
+      prisma.workspaceMembership.count({ where: { workspaceId: id } }),
+      prisma.class.count({ where: { workspaceId: id } }),
+      prisma.exam.count({ where: { workspaceId: id } }),
+      prisma.question.count({ where: { workspaceId: id } }),
+      prisma.material.count({ where: { workspaceId: id } }),
+      prisma.result.count({ where: { workspaceId: id } }),
+    ]);
+
+    const blocking = { members, classes, exams, questions, materials, results };
+    const total = Object.values(blocking).reduce((sum, n) => sum + n, 0);
+    if (total > 0) {
+      res.status(409).json({
+        success: false,
+        code: 'WORKSPACE_NOT_EMPTY',
+        message:
+          'This workspace still holds records, and deleting it would destroy them permanently. Suspend it instead.',
+        data: blocking,
+      });
+      return;
+    }
+
+    // Nothing is left to cascade, but `User.workspaceId` has no foreign key, so any
+    // account still pointing here has to be released by hand or it dangles.
+    await prisma.$transaction([
+      prisma.user.updateMany({ where: { workspaceId: id }, data: { workspaceId: null } }),
+      prisma.workspace.delete({ where: { id } }),
+    ]);
 
     // Audit Logging
     const actorId = req.user?.userId || 'system';
@@ -908,7 +1066,7 @@ export const deleteWorkspace = async (req: AuthRequest, res: Response): Promise<
       action: 'WORKSPACE_DELETED',
       entity: 'WORKSPACE',
       entityId: id,
-      metadata: { name: workspace.name },
+      metadata: { name: workspace.name, status: workspace.status },
     });
 
     res.status(200).json({ success: true, message: 'Workspace deleted successfully' });

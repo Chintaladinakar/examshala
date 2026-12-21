@@ -1,7 +1,9 @@
 'use client';
 
 import React from 'react';
+import { AlertCircle } from 'lucide-react';
 import { getUserFriendlyErrorMessage, type ErrorAction } from '@/lib/error-handler';
+import { cn } from '@/lib/utils';
 
 type Props = {
   error?: unknown;
@@ -15,9 +17,15 @@ export default function InlineError({ error, action, className }: Props) {
   if (!message) return null;
 
   return (
-    <div className={className ?? 'bg-red-50 text-red-600 p-3 rounded mb-4 text-sm text-center'}>
-      {message}
+    <div
+      role="alert"
+      className={cn(
+        'mb-4 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-destructive',
+        className
+      )}
+    >
+      <AlertCircle className="mt-0.5 size-4 shrink-0" />
+      <span>{message}</span>
     </div>
   );
 }
-

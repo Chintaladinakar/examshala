@@ -2,6 +2,46 @@ import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth.middleware';
 import prisma from '../lib/prisma';
 import { createNotification } from '../services/notification.service';
+import { resolveStoragePath } from '../lib/storage';
+
+/**
+ * Resolve the attachments on a submission.
+ *
+ * `uploadedFiles` used to be written straight from the request body, so whatever strings
+ * the client sent became the record of what was handed in: an arbitrary URL, or another
+ * student's file id. An attachment now only counts when it names a real `UploadedFile`
+ * that belongs to this workspace and that this same student uploaded, which is what
+ * `POST /api/uploads` records at upload time. The stored value is the id, never a
+ * client-supplied path, and `streamSubmissionFile` is the only thing that serves it.
+ */
+async function resolveSubmissionFiles(
+  studentId: string,
+  ids: unknown
+): Promise<{ ok: true; ids: string[] } | { ok: false; message: string }> {
+  if (ids === undefined || ids === null) return { ok: true, ids: [] };
+  if (!Array.isArray(ids)) return { ok: false, message: 'uploadedFiles must be a list of uploaded file ids.' };
+  if (ids.length === 0) return { ok: true, ids: [] };
+  if (ids.length > 10) return { ok: false, message: 'A submission can carry at most 10 files.' };
+
+  const wanted = ids.map((v) => String(v));
+  if (wanted.some((v) => !v)) return { ok: false, message: 'uploadedFiles must be a list of uploaded file ids.' };
+
+  const student = await prisma.user.findUnique({ where: { id: studentId }, select: { workspaceId: true } });
+  if (!student?.workspaceId) return { ok: false, message: 'Workspace mapping not found.' };
+
+  const unique = [...new Set(wanted)];
+  const found = await prisma.uploadedFile.findMany({
+    where: { id: { in: unique }, workspaceId: student.workspaceId, uploadedByUserId: studentId },
+    select: { id: true },
+  });
+  if (found.length !== unique.length) {
+    return {
+      ok: false,
+      message: 'One of those files could not be found. Upload the file again and retry.',
+    };
+  }
+  return { ok: true, ids: unique };
+}
 
 export const getAssignments = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -70,7 +110,10 @@ export const getAssignments = async (req: AuthRequest, res: Response): Promise<v
       
       let computedStatus = 'Pending';
       if (submission) {
-        if (a.marks !== null && a.marks !== undefined) {
+        // Graded means *this* submission was marked. It used to test the
+        // assignment's total marks, so every assignment worth any marks
+        // reported as graded the moment it was handed in.
+        if (submission.marksObtained !== null || submission.reviewedAt) {
           computedStatus = 'Graded';
         } else {
           computedStatus = new Date(submission.submittedAt) > new Date(a.dueDate) ? 'Late' : 'Submitted';
@@ -147,7 +190,8 @@ export const getAssignmentDetails = async (req: AuthRequest, res: Response): Pro
     
     let computedStatus = 'Pending';
     if (submission) {
-      if (assignment.marks !== null && assignment.marks !== undefined) {
+      // As above: the student's own mark decides this, not the paper's total.
+      if (submission.marksObtained !== null || submission.reviewedAt) {
         computedStatus = 'Graded';
       } else {
         computedStatus = new Date(submission.submittedAt) > new Date(assignment.dueDate) ? 'Late' : 'Submitted';
@@ -277,13 +321,19 @@ export const submitAssignment = async (req: AuthRequest, res: Response): Promise
       return;
     }
 
+    const files = await resolveSubmissionFiles(studentId, uploadedFiles);
+    if (!files.ok) {
+      res.status(400).json({ success: false, code: 'BAD_ATTACHMENT', message: files.message });
+      return;
+    }
+
     const submission = await prisma.assignmentSubmission.create({
       data: {
         assignmentId,
         studentId,
         textSubmission,
-        uploadedFiles: uploadedFiles || [],
-        fileUrl: uploadedFiles?.[0] || '',
+        uploadedFiles: files.ids,
+        fileUrl: files.ids[0] ?? '',
       },
     });
 
@@ -305,6 +355,93 @@ export const submitAssignment = async (req: AuthRequest, res: Response): Promise
     res.status(201).json({ success: true, data: submission });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+/**
+ * Serve one file attached to one submission.
+ *
+ * The material file route cannot stand in for this: it resolves a `Material` for the
+ * file and refuses a student when there is none, which is every submission. The rule
+ * here is narrower than "anyone in the workspace" on purpose — handed-in work is only
+ * for the student who wrote it and the staff who mark it:
+ *
+ * - the student who made the submission, and nobody else's,
+ * - a teacher assigned to the class the assignment was set for,
+ * - a principal of that workspace, who oversees every class in it.
+ *
+ * A teacher of a different class gets a 404, the same as a stranger, so one teacher
+ * cannot read another class's submissions by walking ids.
+ */
+export const streamSubmissionFile = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const viewer = await prisma.user.findUnique({
+      where: { id: req.user!.userId },
+      select: { id: true, role: true, workspaceId: true },
+    });
+    if (!viewer || !viewer.workspaceId) {
+      res.status(400).json({ success: false, code: 'MISSING_WORKSPACE', message: 'Workspace mapping not found.' });
+      return;
+    }
+
+    const { id, fileId } = req.params;
+    const submission = await prisma.assignmentSubmission.findUnique({
+      where: { id: id as string },
+      select: { studentId: true, uploadedFiles: true, Assignment: { select: { classId: true } } },
+    });
+    const notFound = () => res.status(404).json({ success: false, message: 'File not found.' });
+    if (!submission) {
+      notFound();
+      return;
+    }
+
+    // The file must actually be attached to this submission: without this, any id in the
+    // workspace could be read through a submission the caller is allowed to see.
+    if (!submission.uploadedFiles.includes(String(fileId))) {
+      notFound();
+      return;
+    }
+
+    const role = viewer.role.toLowerCase();
+    let allowed = submission.studentId === viewer.id;
+    if (!allowed && ['principal', 'org_admin'].includes(role)) {
+      const cls = await prisma.class.findFirst({
+        where: { id: submission.Assignment.classId, workspaceId: viewer.workspaceId },
+        select: { id: true },
+      });
+      allowed = Boolean(cls);
+    }
+    if (!allowed && ['teacher', 'tutor'].includes(role)) {
+      const link = await prisma.classTeacher.findFirst({
+        where: { classId: submission.Assignment.classId, teacherId: viewer.id },
+        select: { id: true },
+      });
+      allowed = Boolean(link);
+    }
+    if (!allowed) {
+      notFound();
+      return;
+    }
+
+    const file = await prisma.uploadedFile.findFirst({
+      where: { id: String(fileId), workspaceId: viewer.workspaceId },
+    });
+    if (!file) {
+      notFound();
+      return;
+    }
+
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(file.originalName)}"`);
+    res.sendFile(resolveStoragePath(file.storageKey), (err) => {
+      if (err && !res.headersSent) {
+        res.status(404).json({ success: false, message: 'File not found on disk.' });
+      }
+    });
+  } catch (error: any) {
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, message: error.message });
+    }
   }
 };
 
@@ -335,12 +472,30 @@ export const editSubmission = async (req: AuthRequest, res: Response): Promise<v
       return;
     }
 
+    // A marked submission is a record of what was graded. Replacing its text
+    // after a teacher has scored it leaves the mark attached to work that no
+    // longer exists, so the deadline alone is not enough of a guard.
+    if (submission.reviewedAt || submission.marksObtained !== null) {
+      res.status(400).json({
+        success: false,
+        code: 'ALREADY_GRADED',
+        message: 'This work has already been marked, so it can no longer be changed.',
+      });
+      return;
+    }
+
+    const files = await resolveSubmissionFiles(studentId, uploadedFiles);
+    if (!files.ok) {
+      res.status(400).json({ success: false, code: 'BAD_ATTACHMENT', message: files.message });
+      return;
+    }
+
     const updated: any = await prisma.assignmentSubmission.update({
       where: { id: id as string },
       data: {
         textSubmission,
-        uploadedFiles: uploadedFiles || [],
-        fileUrl: uploadedFiles?.[0] || submission.fileUrl,
+        uploadedFiles: files.ids,
+        fileUrl: files.ids[0] ?? '',
       },
     });
 

@@ -1,48 +1,72 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import { useToast } from '@/components/ui/ToastProvider';
-import { useUser } from '@/context/UserContext';
+import * as React from 'react';
+import { Building2, MoreHorizontal, PauseCircle, PlayCircle, Plus, RotateCw } from 'lucide-react';
+import { toast } from 'sonner';
+import { prettyAction } from '@/components/admin/audit';
+import { RelativeTime } from '@/components/app/relative-time';
+import { normalizeRole } from '@/components/admin/roles';
+import { ConfirmDialog } from '@/components/app/confirm-dialog';
+import { TableEmptyRow, TableFrame, TableLoadingRows } from '@/components/app/data-table';
+import { PageHeader } from '@/components/app/page-header';
+import { DetailList } from '@/components/app/panel';
+import { ErrorState } from '@/components/app/states';
+import { StatusBadge } from '@/components/app/status-badge';
+import { SearchInput, Toolbar } from '@/components/app/toolbar';
+import { Button } from '@/components/ui/button';
+import { CopyButton } from '@/components/ui/copy-button';
 import {
-  Building2,
-  Users,
-  Search,
-  Filter,
-  RefreshCw,
-  Calendar,
-  X,
-  ChevronRight,
-  ShieldAlert,
-  CheckCircle,
-  XCircle,
-  Activity,
-  BookOpen,
-  GraduationCap,
-  ClipboardList,
-  AlertTriangle
-} from 'lucide-react';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { api } from '@/lib/api';
+import { getUserFriendlyErrorMessage } from '@/lib/error-handler';
+import { formatNumber, pluralize } from '@/lib/format';
 
-type Workspace = {
+type WorkspaceRow = {
   id: string;
   name: string;
-  principal: string;
+  principal: string | null;
+  principalEmail: string | null;
   teachersCount: number;
   studentsCount: number;
+  memberCount: number;
   createdAt: string;
-  status: string; // ACTIVE, SUSPENDED
+  status: string;
 };
 
-type WorkspaceDetails = {
+type WorkspaceDetail = {
   id: string;
   name: string;
-  code: string;
+  code: string | null;
   createdAt: string;
-  principalName: string;
-  principalEmail: string;
-  principalPhone: string;
   status: string;
+  principalId: string | null;
+  principalName: string | null;
+  principalEmail: string | null;
+  principalPhone: string | null;
+  institutionType: string | null;
+  city: string | null;
+  state: string | null;
   stats: {
+    members: number;
     teachers: number;
     students: number;
     classes: number;
@@ -50,523 +74,572 @@ type WorkspaceDetails = {
     exams: number;
     assignments: number;
   };
-  activity: {
-    id: string;
-    action: string;
-    user: string;
-    timestamp: string;
-  }[];
+  activity: { id: string; action: string; user: string; timestamp: string }[];
 };
 
-async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers || {}),
-    },
-  });
-  const body = (await res.json().catch(() => null)) as any;
-  if (!res.ok || !body?.success) {
-    throw new Error(body?.error?.message || 'Admin workspaces request failed');
-  }
-  return body.data as T;
-}
+const ALL = '__all__';
+const COLUMNS = 6;
 
-export default function ActiveWorkspacesPage() {
-  const { user, loading: profileLoading } = useUser();
-  const { showError, showMessage } = useToast();
-  const router = useRouter();
+export default function AdminWorkspacesPage() {
+  const [workspaces, setWorkspaces] = React.useState<WorkspaceRow[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<unknown>(null);
+  const [search, setSearch] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState(ALL);
 
-  const role = user?.role?.toLowerCase();
-  const isOrgAdmin = role === 'org_admin';
+  const [createOpen, setCreateOpen] = React.useState(false);
+  const [detailId, setDetailId] = React.useState<string | null>(null);
+  const [toToggle, setToToggle] = React.useState<WorkspaceRow | null>(null);
 
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedWorkspace, setSelectedWorkspace] = useState<WorkspaceDetails | null>(null);
-  
-  // Drawer & Modal control
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [drawerLoading, setDrawerLoading] = useState(false);
-  const [suspendModalOpen, setSuspendModalOpen] = useState(false);
-  const [workspaceToSuspend, setWorkspaceToSuspend] = useState<Workspace | null>(null);
-  const [actionInProgress, setActionInProgress] = useState(false);
-
-  // Filters
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
-
-  async function loadWorkspaces() {
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      setLoading(true);
-      const res = await apiFetch<Workspace[]>('/api/admin/workspaces');
-      setWorkspaces(res);
-    } catch (e: any) {
-      showError(e);
+      const data = await api.get<WorkspaceRow[]>('/api/admin/workspaces');
+      setWorkspaces(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setError(err);
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => {
-    if (isOrgAdmin) {
-      loadWorkspaces();
-    }
-  }, [isOrgAdmin]);
+  React.useEffect(() => {
+    void load();
+  }, [load]);
 
-  const filteredWorkspaces = useMemo(() => {
-    return workspaces.filter(w => {
-      const matchesSearch = 
-        w.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        w.principal.toLowerCase().includes(searchQuery.toLowerCase());
-      
-      const matchesStatus = statusFilter === 'ALL' || w.status === statusFilter;
-
-      return matchesSearch && matchesStatus;
+  const filtered = React.useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return workspaces.filter((w) => {
+      const matchesText = !q || `${w.name} ${w.id} ${w.principal ?? ''}`.toLowerCase().includes(q);
+      const matchesStatus = statusFilter === ALL || (w.status || '').toUpperCase() === statusFilter;
+      return matchesText && matchesStatus;
     });
-  }, [workspaces, searchQuery, statusFilter]);
+  }, [workspaces, search, statusFilter]);
 
-  const handleOpenDetails = async (workspace: Workspace) => {
+  async function setStatus(workspace: WorkspaceRow, action: 'suspend' | 'activate') {
     try {
-      setDrawerLoading(true);
-      setDrawerOpen(true);
-      const details = await apiFetch<WorkspaceDetails>(`/api/admin/workspaces?id=${workspace.id}`);
-      setSelectedWorkspace(details);
-    } catch (e: any) {
-      showError(e);
-      setDrawerOpen(false);
-    } finally {
-      setDrawerLoading(false);
-    }
-  };
-
-  const handleToggleStatus = async (workspaceId: string, action: 'suspend' | 'activate') => {
-    try {
-      setActionInProgress(true);
-      const res = await apiFetch<any>('/api/admin/workspaces', {
-        method: 'PATCH',
-        body: JSON.stringify({ workspaceId, action })
+      const res = await api.patch<{ status: string }>('/api/admin/workspaces', {
+        workspaceId: workspace.id,
+        action,
       });
-      
-      showMessage(`Workspace status changed to ${res.status} successfully!`, 'success');
-      setSuspendModalOpen(false);
-      setWorkspaceToSuspend(null);
-      
-      // Update drawer details if open
-      if (selectedWorkspace && selectedWorkspace.id === workspaceId) {
-        setSelectedWorkspace(prev => prev ? { ...prev, status: res.status } : null);
-      }
-
-      await loadWorkspaces();
-    } catch (e: any) {
-      showError(e);
-    } finally {
-      setActionInProgress(false);
+      setWorkspaces((prev) =>
+        prev.map((w) => (w.id === workspace.id ? { ...w, status: res?.status ?? w.status } : w))
+      );
+      toast.success(
+        action === 'suspend' ? `${workspace.name} is suspended` : `${workspace.name} is active again`
+      );
+    } catch (err) {
+      toast.error(getUserFriendlyErrorMessage(err, { action: 'update' }));
+      throw err;
     }
-  };
-
-  const openSuspendConfirm = (workspace: Workspace) => {
-    setWorkspaceToSuspend(workspace);
-    setSuspendModalOpen(true);
-  };
-
-  if (profileLoading) {
-    return (
-      <div className="min-h-screen bg-slate-955 flex flex-col justify-center items-center select-none text-slate-100 relative overflow-hidden">
-        <div className="flex flex-col items-center gap-2">
-          <RefreshCw className="w-8 h-8 animate-spin text-teal-500" />
-          <span className="text-xs font-bold text-slate-400">Verifying administrator authorization...</span>
-        </div>
-      </div>
-    );
   }
 
-  if (!isOrgAdmin) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col justify-center items-center select-none text-slate-100 relative overflow-hidden">
-        <div className="bg-slate-900 border border-slate-850 p-12 rounded-3xl shadow-2xl max-w-md text-center space-y-4 z-10">
-          <XCircle className="w-16 h-16 text-rose-500 mx-auto" />
-          <h2 className="text-2xl font-black">Access Denied</h2>
-          <p className="text-slate-400 text-xs leading-relaxed font-semibold">
-            This administration workspace is restricted to EDUsphere Admins only.
-          </p>
-          <button
-            onClick={() => router.push('/signin')}
-            className="w-full py-2.5 bg-slate-850 hover:bg-slate-800 text-slate-200 font-extrabold text-xs rounded-xl transition-all cursor-pointer"
-          >
-            Return to Login
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const suspended = workspaces.filter((w) => (w.status || '').toUpperCase() === 'SUSPENDED').length;
 
   return (
-    <div className="space-y-6 select-none text-slate-700 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200/60">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-            <Building2 className="w-8 h-8 text-teal-850" />
-            Approved Workspace Hub
-          </h1>
-          <p className="text-slate-500 text-xs md:text-sm font-semibold mt-1">
-            Supervise approved institutional workspace networks, review usage aggregates, or suspend/restore node access.
-          </p>
-        </div>
-        
-        <button
-          onClick={loadWorkspaces}
-          disabled={loading}
-          className="flex items-center gap-1.5 px-3.5 py-2 border hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh Node Registry
-        </button>
-      </div>
+    <>
+      <PageHeader
+        title="Workspaces"
+        description={
+          // Not just `loading`: on a failed load the list is empty, and a count
+          // derived from it would state a figure the server never returned.
+          loading || error
+            ? 'Every institution running on EDUsphere.'
+            : `${pluralize(workspaces.length, 'institution')}${suspended ? `, ${formatNumber(suspended)} suspended` : ''}.`
+        }
+        actions={
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus />
+            Create workspace
+          </Button>
+        }
+      />
 
-      {/* Search & Filters */}
-      <div className="bg-white p-4 border rounded-2xl shadow-3xs flex flex-wrap items-center justify-between gap-4">
-        {/* Search */}
-        <div className="relative flex-1 min-w-[280px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Search by workspace name or Principal..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-slate-50 border rounded-xl text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-teal-700/20"
-          />
-        </div>
+      <Toolbar>
+        <SearchInput value={search} onChange={setSearch} placeholder="Search by name, ID or principal" />
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-36" size="sm" aria-label="Filter by status">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All statuses</SelectItem>
+            <SelectItem value="ACTIVE">Active</SelectItem>
+            <SelectItem value="SUSPENDED">Suspended</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button variant="ghost" size="icon" onClick={() => void load()} aria-label="Refresh" className="ml-auto">
+          <RotateCw className={loading ? 'animate-spin' : undefined} />
+        </Button>
+      </Toolbar>
 
-        {/* Status Filter */}
-        <div className="flex items-center gap-2">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
-          <select
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-            className="px-3 py-1.5 bg-slate-50 border rounded-xl text-xs font-semibold focus:outline-none"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="ACTIVE">Active Nodes</option>
-            <option value="SUSPENDED">Suspended Nodes</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Workspace Directory Table */}
-      <div className="bg-white border rounded-3xl shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50/70 border-b border-slate-100 text-[10px] uppercase font-extrabold text-slate-500 tracking-wider">
-                <th className="px-6 py-4">Workspace Name</th>
-                <th className="px-6 py-4">Principal (Admin)</th>
-                <th className="px-6 py-4">Sizing (St / Te)</th>
-                <th className="px-6 py-4">Approved On</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+      {error && !loading ? (
+        <TableFrame>
+          <ErrorState error={error} title="Workspaces didn’t load" onRetry={() => void load()} />
+        </TableFrame>
+      ) : (
+        <TableFrame>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="pl-4">Workspace</TableHead>
+                <TableHead>Principal</TableHead>
+                <TableHead className="hidden md:table-cell">Members</TableHead>
+                <TableHead className="hidden lg:table-cell">Created</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-12 pr-4" aria-label="Actions" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-xs font-bold text-slate-400">
-                    <div className="flex flex-col items-center gap-2">
-                      <RefreshCw className="w-6 h-6 animate-spin text-teal-850" />
-                      <span>Retrieving institutional networks...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : filteredWorkspaces.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-16 text-center">
-                    <Building2 className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-                    <p className="text-xs font-extrabold text-slate-500">No approved workspaces match your criteria</p>
-                  </td>
-                </tr>
+                <TableLoadingRows columns={COLUMNS} />
+              ) : filtered.length === 0 ? (
+                workspaces.length === 0 ? (
+                  <TableEmptyRow
+                    columns={COLUMNS}
+                    title="No workspaces yet"
+                    description="Approve a workspace request, or create one here and assign its principal."
+                    action={
+                      <Button variant="outline" onClick={() => setCreateOpen(true)}>
+                        <Building2 />
+                        Create workspace
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <TableEmptyRow
+                    columns={COLUMNS}
+                    title="No workspaces match"
+                    description="Try a different search, or clear the status filter."
+                    action={
+                      <Button
+                        variant="ghost"
+                        onClick={() => {
+                          setSearch('');
+                          setStatusFilter(ALL);
+                        }}
+                      >
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                )
               ) : (
-                filteredWorkspaces.map(w => {
+                filtered.map((w) => {
+                  const isActive = (w.status || '').toUpperCase() !== 'SUSPENDED';
                   return (
-                    <tr key={w.id} className="hover:bg-slate-50/50 transition-all text-xs text-slate-700">
-                      {/* Workspace Name */}
-                      <td className="px-6 py-4">
-                        <div>
-                          <h4 className="font-extrabold text-slate-800 leading-snug">{w.name}</h4>
-                          <span className="text-[9px] text-slate-400 font-mono select-all">{w.id}</span>
-                        </div>
-                      </td>
-
-                      {/* Principal */}
-                      <td className="px-6 py-4">
-                        <span className="font-bold text-slate-800">👤 {w.principal}</span>
-                      </td>
-
-                      {/* Sizing */}
-                      <td className="px-6 py-4 font-semibold text-slate-500">
-                        <div className="flex items-center gap-4 text-[10px]">
-                          <div>Students: <span className="font-black text-slate-800">{w.studentsCount}</span></div>
-                          <div>Teachers: <span className="font-black text-slate-800">{w.teachersCount}</span></div>
-                        </div>
-                      </td>
-
-                      {/* Created Date */}
-                      <td className="px-6 py-4 text-slate-500 font-semibold">
-                        <div className="flex items-center gap-1 text-[10px]">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{new Date(w.createdAt).toLocaleDateString()}</span>
-                        </div>
-                      </td>
-
-                      {/* Status */}
-                      <td className="px-6 py-4">
-                        {w.status === 'ACTIVE' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 text-[9px] font-black uppercase tracking-wider">
-                            ● Active
-                          </span>
+                    <TableRow key={w.id}>
+                      {/* max-width, not just `truncate`: an auto-layout table grows the
+                          column to its widest value, and a long institution name pushed
+                          members, status and the row menu off-screen at 1440 px. */}
+                      <TableCell className="max-w-[24rem] pl-4">
+                        <button
+                          type="button"
+                          onClick={() => setDetailId(w.id)}
+                          className="block w-full min-w-0 text-left outline-none focus-visible:underline"
+                        >
+                          <span className="block truncate font-medium hover:underline">{w.name}</span>
+                          <span className="block truncate font-mono text-xs text-muted-foreground">{w.id}</span>
+                        </button>
+                      </TableCell>
+                      <TableCell className="max-w-[16rem]">
+                        {w.principal ? (
+                          <div className="min-w-0">
+                            <p className="truncate">{w.principal}</p>
+                            {w.principalEmail && (
+                              <p className="truncate text-xs text-muted-foreground">{w.principalEmail}</p>
+                            )}
+                          </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/25 text-rose-600 text-[9px] font-black uppercase tracking-wider">
-                            ● Suspended
-                          </span>
+                          <span className="text-muted-foreground">Not assigned</span>
                         )}
-                      </td>
-
-                      {/* Actions */}
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2 ml-auto">
-                          <button
-                            onClick={() => handleOpenDetails(w)}
-                            className="px-3 py-1.5 border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-slate-350 text-slate-700 font-bold text-[10px] rounded-xl transition-all cursor-pointer flex items-center gap-1"
-                          >
-                            View stats <ChevronRight className="w-3.5 h-3.5" />
-                          </button>
-                          
-                          {w.status === 'ACTIVE' ? (
-                            <button
-                              onClick={() => openSuspendConfirm(w)}
-                              className="px-3 py-1.5 border border-rose-200 bg-rose-50 hover:bg-rose-100 hover:text-rose-700 text-rose-500 font-bold text-[10px] rounded-xl transition-all cursor-pointer"
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        <span className="tabular">
+                          {formatNumber(w.studentsCount)} students · {formatNumber(w.teachersCount)} teachers
+                        </span>
+                      </TableCell>
+                      <TableCell className="hidden text-muted-foreground lg:table-cell">
+                        <RelativeTime value={w.createdAt} />
+                      </TableCell>
+                      <TableCell>
+                        <StatusBadge status={isActive ? 'active' : 'suspended'} />
+                      </TableCell>
+                      <TableCell className="pr-4 text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${w.name}`}>
+                              <MoreHorizontal />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onSelect={() => setDetailId(w.id)}>
+                              <Building2 />
+                              View details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              variant={isActive ? 'destructive' : 'default'}
+                              onSelect={() => setToToggle(w)}
                             >
-                              Suspend
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleToggleStatus(w.id, 'activate')}
-                              className="px-3 py-1.5 border border-emerald-250 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700 text-emerald-600 font-bold text-[10px] rounded-xl transition-all cursor-pointer"
-                            >
-                              Activate
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
+                              {isActive ? <PauseCircle /> : <PlayCircle />}
+                              {isActive ? 'Suspend' : 'Reactivate'}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </TableBody>
+          </Table>
+        </TableFrame>
+      )}
 
-      {/* ─── WORKSPACE STATISTICS / ACTIVITY SLIDE OUT DRAWER ─────────────────────── */}
-      {drawerOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-2xs flex justify-end z-50 animate-fade-in">
-          <div className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between select-none animate-slide-left">
-            {drawerLoading || !selectedWorkspace ? (
-              <div className="flex-1 flex flex-col items-center justify-center gap-2">
-                <RefreshCw className="w-8 h-8 animate-spin text-teal-850" />
-                <span className="text-xs font-bold text-slate-400">Loading node intelligence...</span>
-              </div>
-            ) : (
-              <div className="space-y-6 flex-1 overflow-y-auto">
-                {/* Header */}
-                <div className="flex items-center justify-between border-b pb-4">
-                  <div>
-                    <h3 className="text-base font-black text-slate-800 flex items-center gap-1.5">
-                      <Building2 className="w-5 h-5 text-teal-850" /> Workspace Information
-                    </h3>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Aggregate performance and credentials monitor.</p>
-                  </div>
-                  <button onClick={() => setDrawerOpen(false)} className="text-slate-400 hover:text-slate-800">
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+      <WorkspaceDetailSheet
+        workspaceId={detailId}
+        onClose={() => setDetailId(null)}
+        onToggle={(detail) => {
+          const row = workspaces.find((w) => w.id === detail.id);
+          if (row) setToToggle(row);
+        }}
+      />
 
-                {/* Info block */}
-                <div className="space-y-3">
-                  <h4 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Institution Details</h4>
-                  <div className="space-y-2 bg-slate-50 p-4 border rounded-2xl text-xs text-slate-600">
-                    <div className="flex justify-between items-center py-1 border-b">
-                      <span className="font-semibold text-slate-400">Workspace Name</span>
-                      <span className="font-extrabold text-slate-800">{selectedWorkspace.name}</span>
-                    </div>
-                    <div className="flex justify-between items-center py-1 border-b">
-                      <span className="font-semibold text-slate-400">Join Code</span>
-                      <span className="font-mono font-black text-teal-800 bg-teal-50 border border-teal-100 px-2 py-0.5 rounded text-[10px]">{selectedWorkspace.code}</span>
-                    </div>
-                    <div className="flex justify-between items-center py-1 border-b">
-                      <span className="font-semibold text-slate-400">Principal</span>
-                      <span className="font-extrabold text-slate-800">{selectedWorkspace.principalName}</span>
-                    </div>
-                    <div className="flex justify-between items-center py-1 border-b">
-                      <span className="font-semibold text-slate-400">Principal Email</span>
-                      <span className="font-extrabold text-slate-800">{selectedWorkspace.principalEmail}</span>
-                    </div>
-                    <div className="flex justify-between items-center py-1">
-                      <span className="font-semibold text-slate-400">Status</span>
-                      <span>
-                        {selectedWorkspace.status === 'ACTIVE' ? (
-                          <span className="inline-flex items-center px-2 py-0.5 bg-emerald-500/10 text-emerald-600 text-[9px] font-black rounded uppercase">Active</span>
-                        ) : (
-                          <span className="inline-flex items-center px-2 py-0.5 bg-rose-500/10 text-rose-600 text-[9px] font-black rounded uppercase">Suspended</span>
-                        )}
+      <CreateWorkspaceDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={() => void load()} />
+
+      <ConfirmDialog
+        open={toToggle !== null}
+        onOpenChange={(open) => !open && setToToggle(null)}
+        title={
+          toToggle && (toToggle.status || '').toUpperCase() !== 'SUSPENDED'
+            ? `Suspend ${toToggle.name}?`
+            : `Reactivate ${toToggle?.name}?`
+        }
+        description={
+          toToggle && (toToggle.status || '').toUpperCase() !== 'SUSPENDED'
+            ? `Everyone in this workspace is signed out of it and cannot sign in again until you reactivate it — that is ${pluralize(toToggle.memberCount, 'member')}, including exams in progress. Nothing is deleted.`
+            : 'Members will be able to sign in to this workspace again. Nothing else changes.'
+        }
+        confirmLabel={
+          toToggle && (toToggle.status || '').toUpperCase() !== 'SUSPENDED' ? 'Suspend workspace' : 'Reactivate'
+        }
+        destructive={toToggle ? (toToggle.status || '').toUpperCase() !== 'SUSPENDED' : false}
+        onConfirm={async () => {
+          if (!toToggle) return;
+          const action = (toToggle.status || '').toUpperCase() !== 'SUSPENDED' ? 'suspend' : 'activate';
+          await setStatus(toToggle, action);
+        }}
+      />
+    </>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Details                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function WorkspaceDetailSheet({
+  workspaceId,
+  onClose,
+  onToggle,
+}: {
+  workspaceId: string | null;
+  onClose: () => void;
+  onToggle: (detail: WorkspaceDetail) => void;
+}) {
+  const [detail, setDetail] = React.useState<WorkspaceDetail | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const [error, setError] = React.useState<unknown>(null);
+
+  const load = React.useCallback(async (id: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.get<WorkspaceDetail>(`/api/admin/workspaces?id=${encodeURIComponent(id)}`);
+      setDetail(data);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (!workspaceId) {
+      setDetail(null);
+      setError(null);
+      return;
+    }
+    void load(workspaceId);
+  }, [workspaceId, load]);
+
+  const isActive = detail ? (detail.status || '').toUpperCase() !== 'SUSPENDED' : true;
+
+  return (
+    <Sheet open={workspaceId !== null} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent className="w-full gap-0 sm:max-w-lg">
+        <SheetHeader className="border-b p-4 md:p-5">
+          <SheetTitle>{detail?.name ?? 'Workspace'}</SheetTitle>
+          <SheetDescription>
+            {workspaceId && <span className="font-mono text-xs">{workspaceId}</span>}
+            {detail?.institutionType ? ` · ${detail.institutionType}` : ''}
+          </SheetDescription>
+        </SheetHeader>
+
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4 md:p-5">
+          {loading ? (
+            <div className="space-y-3" aria-busy="true" aria-label="Loading">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <Skeleton key={i} className="h-4 w-full" />
+              ))}
+            </div>
+          ) : error ? (
+            <ErrorState
+              error={error}
+              title="This workspace didn’t load"
+              onRetry={() => workspaceId && void load(workspaceId)}
+            />
+          ) : detail ? (
+            <>
+              <DetailList
+                items={[
+                  { label: 'Status', value: <StatusBadge status={isActive ? 'active' : 'suspended'} /> },
+                  {
+                    label: 'Join code',
+                    value: detail.code ? (
+                      <span className="inline-flex items-center gap-1">
+                        <span className="font-mono">{detail.code}</span>
+                        <CopyButton value={detail.code} size="icon-sm" aria-label="Copy join code" />
                       </span>
-                    </div>
-                  </div>
-                </div>
+                    ) : (
+                      <span className="text-muted-foreground">Not generated</span>
+                    ),
+                  },
+                  {
+                    label: 'Principal',
+                    value: detail.principalName ?? <span className="text-muted-foreground">Not assigned</span>,
+                  },
+                  {
+                    label: 'Contact',
+                    value: detail.principalEmail ?? <span className="text-muted-foreground">Not provided</span>,
+                  },
+                  {
+                    label: 'Phone',
+                    value: detail.principalPhone ?? <span className="text-muted-foreground">Not provided</span>,
+                  },
+                  {
+                    label: 'Location',
+                    value:
+                      detail.city || detail.state ? (
+                        [detail.city, detail.state].filter(Boolean).join(', ')
+                      ) : (
+                        <span className="text-muted-foreground">Not provided</span>
+                      ),
+                  },
+                  { label: 'Created', value: <RelativeTime value={detail.createdAt} /> },
+                ]}
+              />
 
-                {/* Sizing Stats */}
-                <div className="space-y-3">
-                  <h4 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Workspace Sizing & Resources</h4>
-                  <div className="grid grid-cols-3 gap-2.5">
-                    <div className="bg-slate-50/50 border border-slate-100 p-3 rounded-2xl text-center">
-                      <GraduationCap className="w-5 h-5 text-teal-700 mx-auto mb-1" />
-                      <span className="text-[10px] text-slate-400 font-bold block">Students</span>
-                      <span className="text-base font-black text-slate-800">{selectedWorkspace.stats.students}</span>
-                    </div>
-                    <div className="bg-slate-50/50 border border-slate-100 p-3 rounded-2xl text-center">
-                      <Users className="w-5 h-5 text-teal-650 mx-auto mb-1" />
-                      <span className="text-[10px] text-slate-400 font-bold block">Teachers</span>
-                      <span className="text-base font-black text-slate-800">{selectedWorkspace.stats.teachers}</span>
-                    </div>
-                    <div className="bg-slate-50/50 border border-slate-100 p-3 rounded-2xl text-center">
-                      <Building2 className="w-5 h-5 text-teal-800 mx-auto mb-1" />
-                      <span className="text-[10px] text-slate-400 font-bold block">Classes</span>
-                      <span className="text-base font-black text-slate-800">{selectedWorkspace.stats.classes}</span>
-                    </div>
-                    <div className="bg-slate-50/50 border border-slate-100 p-3 rounded-2xl text-center">
-                      <BookOpen className="w-5 h-5 text-amber-600 mx-auto mb-1" />
-                      <span className="text-[10px] text-slate-400 font-bold block">Subjects</span>
-                      <span className="text-base font-black text-slate-800">{selectedWorkspace.stats.subjects}</span>
-                    </div>
-                    <div className="bg-slate-50/50 border border-slate-100 p-3 rounded-2xl text-center">
-                      <ClipboardList className="w-5 h-5 text-pink-600 mx-auto mb-1" />
-                      <span className="text-[10px] text-slate-400 font-bold block">Exams</span>
-                      <span className="text-base font-black text-slate-800">{selectedWorkspace.stats.exams}</span>
-                    </div>
-                    <div className="bg-slate-50/50 border border-slate-100 p-3 rounded-2xl text-center">
-                      <Activity className="w-5 h-5 text-sky-600 mx-auto mb-1" />
-                      <span className="text-[10px] text-slate-400 font-bold block">Assignments</span>
-                      <span className="text-base font-black text-slate-800">{selectedWorkspace.stats.assignments}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Recent Activity */}
-                <div className="space-y-3">
-                  <h4 className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Recent Workspace Activity</h4>
-                  {selectedWorkspace.activity.length === 0 ? (
-                    <p className="text-[10px] text-slate-400 font-semibold bg-slate-50 p-4 border rounded-2xl text-center">No recent student/teacher activities logged yet.</p>
-                  ) : (
-                    <div className="relative border-l border-slate-150 ml-2.5 pl-4 space-y-4">
-                      {selectedWorkspace.activity.map(act => (
-                        <div key={act.id} className="relative text-[11px] leading-relaxed">
-                          <span className="absolute -left-[21px] top-1 w-2 h-2 rounded-full bg-teal-800 border border-white" />
-                          <span className="font-extrabold text-slate-800 block">{act.action}</span>
-                          <span className="text-slate-400 block mt-0.5">By {act.user} • {new Date(act.timestamp).toLocaleString()}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium">Inside this workspace</h3>
+                <DetailList
+                  items={[
+                    { label: 'Members', value: <span className="tabular">{formatNumber(detail.stats.members)}</span> },
+                    { label: 'Teachers', value: <span className="tabular">{formatNumber(detail.stats.teachers)}</span> },
+                    { label: 'Students', value: <span className="tabular">{formatNumber(detail.stats.students)}</span> },
+                    { label: 'Classes', value: <span className="tabular">{formatNumber(detail.stats.classes)}</span> },
+                    { label: 'Subjects', value: <span className="tabular">{formatNumber(detail.stats.subjects)}</span> },
+                    { label: 'Exams', value: <span className="tabular">{formatNumber(detail.stats.exams)}</span> },
+                    {
+                      label: 'Assignments',
+                      value: <span className="tabular">{formatNumber(detail.stats.assignments)}</span>,
+                    },
+                  ]}
+                />
               </div>
-            )}
 
-            {/* Actions panel */}
-            <div className="pt-4 border-t mt-6">
-              {selectedWorkspace && selectedWorkspace.status === 'ACTIVE' ? (
-                <button
-                  onClick={() => {
-                    const ws = workspaces.find(w => w.id === selectedWorkspace.id);
-                    if (ws) openSuspendConfirm(ws);
-                  }}
-                  className="w-full py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-md"
-                >
-                  <AlertTriangle className="w-4 h-4" /> Suspend Workspace Access
-                </button>
-              ) : selectedWorkspace ? (
-                <button
-                  onClick={() => handleToggleStatus(selectedWorkspace.id, 'activate')}
-                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-md"
-                >
-                  <CheckCircle className="w-4 h-4" /> Activate Workspace Access
-                </button>
-              ) : (
-                <button
-                  onClick={() => setDrawerOpen(false)}
-                  className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs rounded-xl transition-all"
-                >
-                  Close
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ─── SUSPEND WARNING DIALOG MODAL ────────────────────────────────────────── */}
-      {suspendModalOpen && workspaceToSuspend && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-2xs flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-white w-full max-w-md rounded-3xl border border-slate-100 shadow-2xl p-6 space-y-4 select-none animate-scale-up">
-            <div className="flex items-center gap-2.5 pb-2 border-b">
-              <div className="w-10 h-10 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center shrink-0">
-                <ShieldAlert className="w-5 h-5 text-rose-500" />
-              </div>
-              <div>
-                <h4 className="text-sm font-black text-slate-800 leading-snug">
-                  Suspend Workspace?
-                </h4>
-                <p className="text-[10px] text-slate-400 mt-0.5">Confirm lockouts for "{workspaceToSuspend.name}"</p>
-              </div>
-            </div>
-
-            <div className="space-y-2 text-xs font-semibold text-slate-500 leading-relaxed bg-slate-50 p-4 border rounded-2xl">
-              <span className="text-slate-800 font-extrabold block uppercase tracking-wider text-[10px] mb-1 text-rose-600">🔴 Critical Warning Consequences</span>
-              <p>1. <strong>Access Blocked:</strong> All Principal, Tutor, and Student accounts belonging to this workspace will be immediately blocked from logging in.</p>
-              <p>2. <strong>Exams Disabled:</strong> Active exams and tests inside this workspace will be automatically hidden and disabled.</p>
-              <p>3. <strong>Assignments Disabled:</strong> Tutors and students cannot upload, review, or submit assignment files.</p>
-            </div>
-
-            <div className="flex gap-2.5 border-t pt-4 mt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSuspendModalOpen(false);
-                  setWorkspaceToSuspend(null);
-                }}
-                disabled={actionInProgress}
-                className="flex-1 px-4 py-2.5 border border-slate-200 hover:bg-slate-50 font-extrabold text-xs rounded-xl"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => handleToggleStatus(workspaceToSuspend.id, 'suspend')}
-                disabled={actionInProgress}
-                className="flex-1 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs rounded-xl shadow-md disabled:opacity-50 flex items-center justify-center gap-1.5"
-              >
-                {actionInProgress ? (
-                  <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Processing...
-                  </>
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium">Recent activity</h3>
+                {detail.activity.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Nothing has happened in this workspace yet. Attendance, assignments and feedback show up here.
+                  </p>
                 ) : (
-                  'Confirm Suspension'
+                  <ul className="divide-y text-sm">
+                    {detail.activity.map((a) => (
+                      <li key={a.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                        <span className="min-w-0">
+                          <span className="block truncate">{prettyAction(a.action)}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{a.user}</span>
+                        </span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          <RelativeTime value={a.timestamp} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </button>
-            </div>
-          </div>
+              </div>
+            </>
+          ) : null}
         </div>
-      )}
 
-    </div>
+        {detail && (
+          <SheetFooter className="flex-row justify-end border-t p-4 md:p-5">
+            <Button
+              type="button"
+              variant={isActive ? 'destructive' : 'default'}
+              onClick={() => {
+                onToggle(detail);
+                onClose();
+              }}
+            >
+              {isActive ? <PauseCircle /> : <PlayCircle />}
+              {isActive ? 'Suspend workspace' : 'Reactivate workspace'}
+            </Button>
+          </SheetFooter>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Create                                                                      */
+/* -------------------------------------------------------------------------- */
+
+const NO_PRINCIPAL = '__none__';
+
+function CreateWorkspaceDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreated: () => void;
+}) {
+  const [name, setName] = React.useState('');
+  const [principalId, setPrincipalId] = React.useState(NO_PRINCIPAL);
+  const [principals, setPrincipals] = React.useState<{ id: string; name: string; email: string }[]>([]);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    api
+      .get<{ id: string; name: string; email: string; role: string }[]>('/api/proxy/api/admin/users')
+      .then((users) => {
+        if (cancelled) return;
+        setPrincipals(
+          (Array.isArray(users) ? users : [])
+            .filter((u) => normalizeRole(u.role) === 'principal')
+            .map((u) => ({ id: u.id, name: u.name, email: u.email }))
+        );
+      })
+      .catch(() => {
+        // The workspace can be created without a principal and assigned later.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  function close(next: boolean) {
+    if (submitting) return;
+    onOpenChange(next);
+    if (!next) {
+      window.setTimeout(() => {
+        setName('');
+        setPrincipalId(NO_PRINCIPAL);
+        setError(null);
+      }, 200);
+    }
+  }
+
+  async function onSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      await api.post('/api/proxy/api/admin/workspaces', {
+        name: name.trim(),
+        ...(principalId === NO_PRINCIPAL ? {} : { principalId }),
+      });
+      toast.success(`${name.trim()} created`);
+      onCreated();
+      close(false);
+    } catch (err) {
+      const message = getUserFriendlyErrorMessage(err, { action: 'create' });
+      setError(message);
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="sm:max-w-md">
+        <form onSubmit={onSubmit} className="space-y-5">
+          <DialogHeader>
+            <DialogTitle>Create a workspace</DialogTitle>
+            <DialogDescription>
+              Use this when an institution is onboarded outside the request queue. It starts active straight away.
+            </DialogDescription>
+          </DialogHeader>
+
+          <FieldGroup className="gap-4">
+            <Field>
+              <FieldLabel htmlFor="workspace-name">Institution name</FieldLabel>
+              <Input
+                id="workspace-name"
+                required
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Greenfield Public School"
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="workspace-principal">Principal (optional)</FieldLabel>
+              <Select value={principalId} onValueChange={setPrincipalId}>
+                <SelectTrigger id="workspace-principal" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_PRINCIPAL}>Assign later</SelectItem>
+                  {principals.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name} · {p.email}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FieldDescription>
+                Only existing accounts with the principal role can be assigned here.
+              </FieldDescription>
+            </Field>
+          </FieldGroup>
+
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+
+          <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => close(false)} disabled={submitting}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={submitting || name.trim() === ''}>
+              {submitting && <Spinner />}
+              Create workspace
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -21,6 +21,8 @@ type UserStore = {
   loading: boolean;
   setUser: (user: UserProfile | null) => void;
   loadProfile: () => Promise<void>;
+  /** Settles the store as "nobody signed in" without calling the server. */
+  markSignedOut: () => void;
   switchWorkspace: (workspaceId: string) => Promise<void>;
 };
 
@@ -36,6 +38,7 @@ export const useUserStore = create<UserStore>((set, get) => ({
   user: null,
   loading: true,
   setUser: (user) => set({ user }),
+  markSignedOut: () => set({ user: null, loading: false }),
   loadProfile: async () => {
     set({ loading: true });
     try {

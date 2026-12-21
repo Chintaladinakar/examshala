@@ -1,186 +1,149 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireSchoolAuth } from '@/lib/school/authz';
 import { jsonOk, jsonError, mapAuthzError } from '@/lib/school/http';
+
+const TEACHING_ROLES = ['tutor', 'teacher'];
+
+/** The application payload submitted with a workspace request, stored in `createdBy`. */
+function requestMetadata(createdBy: string | null): Record<string, unknown> {
+  if (!createdBy || !createdBy.startsWith('JSON_REQ:')) return {};
+  try {
+    return JSON.parse(createdBy.replace('JSON_REQ:', '')) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
 
 export async function GET(req: NextRequest) {
   try {
     const ctx = await requireSchoolAuth();
     if (ctx.role !== 'org_admin') {
-      return jsonError('FORBIDDEN', 'Only Admins can access this resource.', 403);
+      return jsonError('FORBIDDEN', 'Only platform administrators can access this resource.', 403);
     }
 
     const { searchParams } = new URL(req.url);
     const workspaceId = searchParams.get('id');
 
-    // Detailed single workspace lookup
+    /* ------------------------------------------------------------------ */
+    /* One workspace, with its real counts and recent activity             */
+    /* ------------------------------------------------------------------ */
     if (workspaceId) {
-      const workspace = await prisma.workspace.findUnique({
-        where: { id: workspaceId },
-      });
-
+      const workspace = await prisma.workspace.findUnique({ where: { id: workspaceId } });
       if (!workspace) {
         return jsonError('NOT_FOUND', 'Workspace not found.', 404);
       }
 
-      // Parse metadata from createdBy
-      let meta: any = {};
-      try {
-        if (workspace.createdBy && workspace.createdBy.startsWith('JSON_REQ:')) {
-          meta = JSON.parse(workspace.createdBy.replace('JSON_REQ:', ''));
-        }
-      } catch {}
+      const meta = requestMetadata(workspace.createdBy);
 
-      // Resolve Principal Name
-      let principalName = 'Not Assigned';
-      if (workspace.principalId) {
-        const principal = await prisma.user.findUnique({
-          where: { id: workspace.principalId },
-          select: { name: true },
-        });
-        if (principal) {
-          principalName = principal.name;
-        }
-      } else if (meta.contactName) {
-        principalName = meta.contactName;
-      }
+      const [principal, memberships, classesCount, subjectsCount, examsCount, assignmentsCount, recentLogs] =
+        await Promise.all([
+          workspace.principalId
+            ? prisma.user.findUnique({
+                where: { id: workspace.principalId },
+                select: { id: true, name: true, email: true },
+              })
+            : Promise.resolve(null),
+          prisma.workspaceMembership.findMany({ where: { workspaceId }, select: { role: true } }),
+          prisma.class.count({ where: { workspaceId } }),
+          prisma.subject.count({ where: { workspaceId } }),
+          prisma.exam.count({ where: { workspaceId } }),
+          prisma.assignment.count({ where: { Class: { workspaceId } } }),
+          prisma.schoolLog.findMany({
+            where: { User: { workspaceId } },
+            include: { User: { select: { name: true } } },
+            orderBy: { timestamp: 'desc' },
+            take: 10,
+          }),
+        ]);
 
-      // Fetch Statistics
-      const teachersCount = await prisma.workspaceMembership.count({
-        where: {
-          workspaceId: workspaceId,
-          role: { in: ['tutor', 'teacher', 'principal'] },
-        },
-      });
-
-      const studentsCount = await prisma.workspaceMembership.count({
-        where: {
-          workspaceId: workspaceId,
-          role: 'student',
-        },
-      });
-
-      const classesCount = await prisma.class.count({
-        where: { workspaceId },
-      });
-
-      // Count distinct subjects
-      const assignmentsWithSubjects = await prisma.assignment.findMany({
-        where: { Class: { workspaceId } },
-        select: { subject: true },
-      });
-      const foundSubjects = Array.from(
-        new Set(assignmentsWithSubjects.map((a: any) => a.subject).filter(Boolean))
-      );
-      const subjectsCount = Math.max(5, foundSubjects.length); // fallback to min 5 default subjects if empty
-
-      const examsCount = await prisma.assessmentAssignment.count({
-        where: { workspaceId },
-      });
-
-      const assignmentsCount = await prisma.assignment.count({
-        where: { Class: { workspaceId } },
-      });
-
-      // Recent Activity Feed
-      const recentLogs = await prisma.schoolLog.findMany({
-        where: {
-          User: { workspaceId },
-        },
-        include: {
-          User: { select: { name: true } },
-        },
-        orderBy: { timestamp: 'desc' },
-        take: 10,
-      });
-
-      const recentActivity = recentLogs.map((l: any) => {
-        let text = l.actionType.replace(/_/g, ' ');
-        text = text.charAt(0).toUpperCase() + text.slice(1);
-        return {
-          id: l.id,
-          action: text,
-          user: l.User?.name || 'System',
-          timestamp: l.timestamp,
-        };
-      });
+      const roles = memberships.map((m: { role: string }) => (m.role || '').toLowerCase());
 
       return jsonOk({
         id: workspace.id,
         name: workspace.name,
-        code: meta.code || 'EXM-GEN-8421',
+        // Join code only exists once a workspace request has been approved.
+        code: meta.code ?? null,
         createdAt: workspace.createdAt,
-        principalName,
-        principalEmail: meta.email || 'N/A',
-        principalPhone: meta.phone || 'N/A',
         status: workspace.status || 'ACTIVE',
+        principalId: workspace.principalId,
+        principalName: principal?.name ?? meta.contactName ?? null,
+        principalEmail: principal?.email ?? meta.email ?? null,
+        principalPhone: meta.phone ?? null,
+        institutionType: workspace.institutionType ?? meta.institutionType ?? null,
+        city: meta.city ?? null,
+        state: meta.state ?? null,
         stats: {
-          teachers: teachersCount,
-          students: studentsCount,
+          members: memberships.length,
+          teachers: roles.filter((r: string) => TEACHING_ROLES.includes(r)).length,
+          students: roles.filter((r: string) => r === 'student').length,
           classes: classesCount,
           subjects: subjectsCount,
           exams: examsCount,
           assignments: assignmentsCount,
         },
-        activity: recentActivity,
+        activity: recentLogs.map((l) => ({
+          id: l.id,
+          action: l.actionType,
+          user: l.User?.name || 'System',
+          timestamp: l.timestamp,
+        })),
       });
     }
 
-    // List all approved/registered workspaces
+    /* ------------------------------------------------------------------ */
+    /* Every live workspace (a pending request is not one yet)             */
+    /* ------------------------------------------------------------------ */
     const workspaces = await prisma.workspace.findMany({
-      where: {
-        status: { in: ['ACTIVE', 'SUSPENDED'] },
-      },
+      where: { status: { in: ['ACTIVE', 'SUSPENDED'] } },
       orderBy: { createdAt: 'desc' },
     });
 
-    const data = await Promise.all(
-      workspaces.map(async (w: any) => {
-        let meta: any = {};
-        try {
-          if (w.createdBy && w.createdBy.startsWith('JSON_REQ:')) {
-            meta = JSON.parse(w.createdBy.replace('JSON_REQ:', ''));
-          }
-        } catch {}
+    const ids = workspaces.map((w: { id: string }) => w.id);
+    const principalIds = workspaces
+      .map((w: { principalId: string | null }) => w.principalId)
+      .filter((id: string | null): id is string => Boolean(id));
 
-        let principalName = 'Not Assigned';
-        if (w.principalId) {
-          const principal = await prisma.user.findUnique({
-            where: { id: w.principalId },
-            select: { name: true },
-          });
-          if (principal) {
-            principalName = principal.name;
-          }
-        } else if (meta.contactName) {
-          principalName = meta.contactName;
-        }
+    const [principals, memberships] = await Promise.all([
+      principalIds.length
+        ? prisma.user.findMany({ where: { id: { in: principalIds } }, select: { id: true, name: true, email: true } })
+        : Promise.resolve([] as { id: string; name: string; email: string }[]),
+      ids.length
+        ? prisma.workspaceMembership.findMany({
+            where: { workspaceId: { in: ids } },
+            select: { workspaceId: true, role: true },
+          })
+        : Promise.resolve([] as { workspaceId: string; role: string }[]),
+    ]);
 
-        const teachersCount = await prisma.workspaceMembership.count({
-          where: {
-            workspaceId: w.id,
-            role: { in: ['tutor', 'teacher', 'principal'] },
-          },
-        });
+    const principalById = new Map(principals.map((p: { id: string; name: string; email: string }) => [p.id, p]));
+    const counts = new Map<string, { teachers: number; students: number; members: number }>();
+    for (const m of memberships as { workspaceId: string; role: string }[]) {
+      const entry = counts.get(m.workspaceId) ?? { teachers: 0, students: 0, members: 0 };
+      const role = (m.role || '').toLowerCase();
+      entry.members += 1;
+      if (TEACHING_ROLES.includes(role)) entry.teachers += 1;
+      if (role === 'student') entry.students += 1;
+      counts.set(m.workspaceId, entry);
+    }
 
-        const studentsCount = await prisma.workspaceMembership.count({
-          where: {
-            workspaceId: w.id,
-            role: 'student',
-          },
-        });
-
-        return {
-          id: w.id,
-          name: w.name,
-          principal: principalName,
-          teachersCount,
-          studentsCount,
-          createdAt: w.createdAt,
-          status: w.status || 'ACTIVE',
-        };
-      })
-    );
+    const data = workspaces.map((w) => {
+      const meta = requestMetadata(w.createdBy);
+      const principal = w.principalId ? principalById.get(w.principalId) : null;
+      const entry = counts.get(w.id) ?? { teachers: 0, students: 0, members: 0 };
+      return {
+        id: w.id,
+        name: w.name,
+        // Null, not "Not Assigned": the UI decides how to say it.
+        principal: principal?.name ?? meta.contactName ?? null,
+        principalEmail: principal?.email ?? meta.email ?? null,
+        teachersCount: entry.teachers,
+        studentsCount: entry.students,
+        memberCount: entry.members,
+        createdAt: w.createdAt,
+        status: w.status || 'ACTIVE',
+      };
+    });
 
     return jsonOk(data);
   } catch (err) {
@@ -192,58 +155,79 @@ export async function PATCH(req: NextRequest) {
   try {
     const ctx = await requireSchoolAuth();
     if (ctx.role !== 'org_admin') {
-      return jsonError('FORBIDDEN', 'Only Admins can perform this action.', 403);
+      return jsonError('FORBIDDEN', 'Only platform administrators can perform this action.', 403);
     }
 
-    const body = (await req.json()) as {
-      workspaceId: string;
-      action: 'suspend' | 'activate';
-    };
-
+    const body = (await req.json()) as { workspaceId?: string; action?: 'suspend' | 'activate' };
     const { workspaceId, action } = body;
+
     if (!workspaceId) return jsonError('BAD_REQUEST', 'workspaceId is required.');
+    if (action !== 'suspend' && action !== 'activate') {
+      return jsonError('BAD_REQUEST', 'action must be "suspend" or "activate".');
+    }
 
-    const workspace = await prisma.workspace.findUnique({
-      where: { id: workspaceId },
-    });
+    const workspace = await prisma.workspace.findUnique({ where: { id: workspaceId } });
+    if (!workspace) return jsonError('NOT_FOUND', 'Workspace not found.', 404);
 
-    if (!workspace) return jsonError('NOT_FOUND', 'Workspace not found.');
+    const current = workspace.status || 'ACTIVE';
+    if (current !== 'ACTIVE' && current !== 'SUSPENDED') {
+      return jsonError('BAD_REQUEST', 'This workspace request has not been approved yet.');
+    }
 
     const newStatus = action === 'suspend' ? 'SUSPENDED' : 'ACTIVE';
-
-    await prisma.workspace.update({
-      where: { id: workspaceId },
-      data: { status: newStatus },
-    });
-
-    // Create Audit Log
-    await prisma.schoolLog.create({
-      data: {
-        actionType: `workspace_${action}ed`,
-        entityId: workspaceId,
-        role: ctx.role,
-        userId: ctx.userId,
-      },
-    });
-
-    // Send notifications to Principal
-    if (workspace.principalId) {
-      await prisma.notification.create({
-        data: {
-          userId: workspace.principalId,
-          workspaceId: workspaceId,
-          type: `workspace_${action}ed`,
-          title: action === 'suspend' ? 'Workspace Suspended' : 'Workspace Activated',
-          message:
-              action === 'suspend'
-                  ? `Your workspace "${workspace.name}" has been suspended by the administrator.`
-                  : `Your workspace "${workspace.name}" has been reactivated. Access restored.`,
-          isRead: false,
-        },
-      });
+    if (current === newStatus) {
+      return jsonOk({ status: newStatus, unchanged: true });
     }
 
-    return jsonOk({ success: true, status: newStatus });
+    // `workspace_${action}ed` produced "workspace_activateed" for the activate
+    // branch, which the workspace detail sheet rendered to the reader as
+    // "Workspace activateed". Spelled out instead.
+    const actionCode = action === 'suspend' ? 'workspace_suspended' : 'workspace_reactivated';
+
+    // The status change, its audit entry and the principal's notification belong
+    // together: a half-applied suspension would lock people out with no record.
+    await prisma.$transaction([
+      prisma.workspace.update({ where: { id: workspaceId }, data: { status: newStatus } }),
+      prisma.schoolLog.create({
+        data: {
+          actionType: actionCode,
+          entityId: workspaceId,
+          role: ctx.role,
+          userId: ctx.userId,
+        },
+      }),
+      // `SchoolLog` is that workspace's own feed. /admin/logs reads `Log`, where every
+      // Express admin action is recorded, so suspending an institution — which signs
+      // every one of its members out — was invisible to the platform audit log.
+      prisma.log.create({
+        data: {
+          userId: ctx.userId,
+          action: action === 'suspend' ? 'WORKSPACE_SUSPENDED' : 'WORKSPACE_REACTIVATED',
+          entity: 'WORKSPACE',
+          entityId: workspaceId,
+          metadata: { name: workspace.name, from: current, to: newStatus },
+        },
+      }),
+      ...(workspace.principalId
+        ? [
+            prisma.notification.create({
+              data: {
+                userId: workspace.principalId,
+                workspaceId,
+                type: actionCode,
+                title: action === 'suspend' ? 'Workspace suspended' : 'Workspace reactivated',
+                message:
+                  action === 'suspend'
+                    ? `Your workspace "${workspace.name}" has been suspended by a platform administrator. Members cannot sign in to it until it is reactivated.`
+                    : `Your workspace "${workspace.name}" has been reactivated. Members can sign in again.`,
+                isRead: false,
+              },
+            }),
+          ]
+        : []),
+    ]);
+
+    return jsonOk({ status: newStatus });
   } catch (err) {
     return mapAuthzError(err);
   }

@@ -84,12 +84,23 @@ export const listTeachersDetailed = async (req: AuthRequest, res: Response): Pro
     });
     const examMap = new Map(examsCount.map((e) => [e.createdByUserId, e._count.id]));
 
+    // Phone, qualification and experience are recorded per workspace, so a teacher who
+    // also teaches elsewhere keeps a separate record there.
+    const profiles = await prisma.teacherWorkspaceProfile.findMany({
+      where: { workspaceId: user.workspaceId!, userId: { in: teacherIds } },
+      select: { userId: true, phone: true, qualification: true, experienceYears: true },
+    });
+    const profileMap = new Map(profiles.map((p) => [p.userId, p]));
+
     res.json({
       success: true,
       data: teachers.map((t) => ({
         id: t.id,
         name: t.name,
         email: t.email,
+        phone: profileMap.get(t.id)?.phone ?? null,
+        qualification: profileMap.get(t.id)?.qualification ?? null,
+        experienceYears: profileMap.get(t.id)?.experienceYears ?? null,
         subjects: subjectMap.get(t.id) || [],
         classes: classMap.get(t.id) || [],
         assignmentsCreated: assignmentMap.get(t.id) || 0,
@@ -295,10 +306,70 @@ export const updateTeacherProfile = async (req: AuthRequest, res: Response): Pro
       return;
     }
 
-    const updated = await prisma.user.update({ where: { id: teacherId }, data: { name, email } });
-    await prisma.schoolLog.create({ data: { actionType: 'teacher_profile_updated', entityId: teacherId, role: user.role, userId: user.id } });
+    const emailOwner = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (emailOwner && emailOwner.id !== teacherId) {
+      res.status(400).json({ success: false, code: 'BAD_REQUEST', message: 'Another account already uses that email address.' });
+      return;
+    }
 
-    res.json({ success: true, data: { id: teacherId, name: updated.name, email: updated.email } });
+    // Phone, qualification and experience live on the workspace-scoped teacher profile,
+    // not on User: the same person can teach at several institutions and each principal
+    // records their own. A field that isn't sent is left as it is.
+    const profileFields: { phone?: string | null; qualification?: string | null; experienceYears?: number | null } = {};
+    if (req.body?.phone !== undefined) profileFields.phone = String(req.body.phone).trim() || null;
+    if (req.body?.qualification !== undefined) profileFields.qualification = String(req.body.qualification).trim() || null;
+    if (req.body?.experienceYears !== undefined) {
+      const raw = req.body.experienceYears;
+      if (raw === null || raw === '') {
+        profileFields.experienceYears = null;
+      } else {
+        const years = Number(raw);
+        if (!Number.isFinite(years) || years < 0 || years > 70) {
+          res.status(400).json({ success: false, code: 'BAD_REQUEST', message: 'Years of experience must be a whole number between 0 and 70.' });
+          return;
+        }
+        profileFields.experienceYears = Math.round(years);
+      }
+    }
+
+    // One edit on screen is one write here: the identity on `User` and the
+    // workspace-scoped fields are saved together, so a failure part-way cannot leave a
+    // renamed teacher whose phone and qualification were never stored (or an audit row
+    // for an edit that did not happen).
+    const { updated, profile } = await prisma.$transaction(async (tx) => {
+      const updatedUser = await tx.user.update({ where: { id: teacherId }, data: { name, email } });
+
+      let profileRow: { phone: string | null; qualification: string | null; experienceYears: number | null } | null = null;
+      if (Object.keys(profileFields).length > 0) {
+        profileRow = await tx.teacherWorkspaceProfile.upsert({
+          where: { userId_workspaceId: { userId: teacherId, workspaceId: user.workspaceId! } },
+          update: profileFields,
+          create: { userId: teacherId, workspaceId: user.workspaceId!, ...profileFields },
+          select: { phone: true, qualification: true, experienceYears: true },
+        });
+      } else {
+        profileRow = await tx.teacherWorkspaceProfile.findUnique({
+          where: { userId_workspaceId: { userId: teacherId, workspaceId: user.workspaceId! } },
+          select: { phone: true, qualification: true, experienceYears: true },
+        });
+      }
+
+      await tx.schoolLog.create({ data: { actionType: 'teacher_profile_updated', entityId: teacherId, role: user.role, userId: user.id } });
+
+      return { updated: updatedUser, profile: profileRow };
+    });
+
+    res.json({
+      success: true,
+      data: {
+        id: teacherId,
+        name: updated.name,
+        email: updated.email,
+        phone: profile?.phone ?? null,
+        qualification: profile?.qualification ?? null,
+        experienceYears: profile?.experienceYears ?? null,
+      },
+    });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
   }

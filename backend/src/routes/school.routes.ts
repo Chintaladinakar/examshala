@@ -9,6 +9,7 @@ import * as departmentsController from '../controllers/departments.controller';
 import * as subjectsController from '../controllers/subjects.controller';
 import * as teacherManagementController from '../controllers/teacherManagement.controller';
 import * as studentManagementController from '../controllers/studentManagement.controller';
+import { resendMemberCredentials } from '../controllers/memberCredentials.controller';
 
 const router = Router();
 
@@ -49,6 +50,9 @@ router.patch('/teachers-directory/:id/assignments', teacherManagementController.
 
 router.get('/students-directory', studentManagementController.listStudentsDetailed);
 router.post('/students-directory', studentManagementController.createOrAssociateStudent);
+
+// Re-issues a temporary password for a teacher or student of this workspace.
+router.post('/members/:id/resend-credentials', resendMemberCredentials);
 
 router.get('/settings', schoolController.getPrincipalSettings);
 router.patch('/settings/workspace', schoolController.updateWorkspaceProfile);

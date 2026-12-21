@@ -1,150 +1,93 @@
-import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { decodeJwtPayload } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { requireSchoolAuth } from '@/lib/school/authz';
-import { mapAuthzError } from '@/lib/school/http';
+import { jsonError, jsonOk, mapAuthzError } from '@/lib/school/http';
+import { getStudentResults } from '@/lib/results-service';
 
-const mockResults = [
-  {
-    id: "mock-1",
-    subject: "Mathematics",
-    score: 85,
-    totalMarks: 100,
-    percentage: 85.0,
-    grade: "A",
-    status: "Passed",
-    rank: 4,
-    feedback: "Excellent work on trigonometry and calculus theorems.",
-    createdAt: new Date('2026-05-10T10:00:00Z').toISOString()
-  },
-  {
-    id: "mock-2",
-    subject: "Physics",
-    score: 94,
-    totalMarks: 100,
-    percentage: 94.0,
-    grade: "A+",
-    status: "Passed",
-    rank: 1,
-    feedback: "Exceptional visual problem solving in mechanics.",
-    createdAt: new Date('2026-05-15T14:30:00Z').toISOString()
-  }
-];
+const AUTHZ_ERRORS = ['UNAUTHORIZED', 'FORBIDDEN', 'NO_WORKSPACE', 'WORKSPACE_SUSPENDED'];
 
+/**
+ * GET /api/results
+ *
+ * Students get their own merged results (exam attempts + result records).
+ * Teachers and principals get the workspace's result records with the student
+ * named. Never falls back to sample data: an empty list is an empty list.
+ */
 export async function GET() {
   try {
     const ctx = await requireSchoolAuth();
-    const isStudent = ctx.role === 'student';
+
+    if (ctx.role === 'student') {
+      const results = await getStudentResults(ctx.userId, ctx.workspaceId || undefined);
+      return jsonOk(results);
+    }
 
     const results = await prisma.result.findMany({
-      where: isStudent
-        ? { studentId: ctx.userId }
-        : { student: { workspaceId: ctx.workspaceId } },
-      include: {
-        student: {
-          select: {
-            name: true,
-            email: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      where: { student: { workspaceId: ctx.workspaceId } },
+      include: { student: { select: { name: true, email: true } } },
+      orderBy: { createdAt: 'desc' },
     });
 
-    if (results.length === 0) {
-      return NextResponse.json({
-        success: true,
-        data: mockResults,
-      });
-    }
-
-    const formattedResults = results.map(r => ({
-      ...r,
-      studentName: r.student?.name || 'Unknown Student',
-      studentEmail: r.student?.email || '',
-    }));
-
-    return NextResponse.json({
-      success: true,
-      data: formattedResults,
-    });
-  } catch (error: any) {
-    if (['UNAUTHORIZED', 'FORBIDDEN', 'NO_WORKSPACE', 'WORKSPACE_SUSPENDED'].includes(error?.message)) {
-      return mapAuthzError(error);
-    }
-    console.error('[API_RESULTS_ERROR]', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: error.message || 'Failed to fetch results',
-      },
-      { status: 500 }
+    return jsonOk(
+      results.map((r) => ({
+        ...r,
+        studentName: r.student?.name ?? 'Unknown student',
+        studentEmail: r.student?.email ?? '',
+      }))
     );
+  } catch (error) {
+    if (error instanceof Error && AUTHZ_ERRORS.includes(error.message)) return mapAuthzError(error);
+    console.error('[API_RESULTS_ERROR]', error);
+    return jsonError('RESULTS_FAILED', 'Results could not be loaded.', 500);
   }
 }
 
+/**
+ * POST /api/results
+ *
+ * Records a result for the signed-in student. Used by the legacy test runner.
+ * The student is always taken from the session, never from the request body.
+ */
 export async function POST(request: Request) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get('session_token')?.value;
+    const ctx = await requireSchoolAuth();
 
-    if (!token) {
-      return NextResponse.json(
-        { success: false, error: 'Unauthorized. Please sign in.' },
-        { status: 401 }
-      );
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return jsonError('INVALID_BODY', 'Send the result as JSON.', 400);
     }
 
-    const decoded = decodeJwtPayload(token);
-    if (!decoded || !decoded.userId) {
-      return NextResponse.json(
-        { success: false, error: 'Invalid session payload.' },
-        { status: 401 }
-      );
+    const { examId, subject, score, totalMarks, percentage, grade, status, feedback, timeTaken } = body as Record<
+      string,
+      unknown
+    >;
+
+    const scoreValue = Number(score);
+    const totalValue = Number(totalMarks);
+    if (typeof subject !== 'string' || !subject.trim() || !Number.isFinite(scoreValue) || !Number.isFinite(totalValue) || totalValue <= 0) {
+      return jsonError('INVALID_BODY', 'A subject, a score and the total marks are required.', 400);
     }
 
-    const body = await request.json();
-    const { examId, subject, score, totalMarks, percentage, grade, status, feedback, timeTaken } = body;
-
-    if (!subject || score === undefined || !totalMarks) {
-      return NextResponse.json(
-        { success: false, error: 'Missing required results fields.' },
-        { status: 400 }
-      );
-    }
-
+    const percentValue = Number(percentage);
     const newResult = await prisma.result.create({
       data: {
-        studentId: decoded.userId,
-        examId: examId || 'custom-exam',
-        subject,
-        score: parseInt(score, 10) || 0,
-        totalMarks: parseInt(totalMarks, 10) || 100,
-        percentage: parseFloat(percentage) || 0.0,
-        grade: grade || 'A',
-        status: status || 'Passed',
-        feedback: feedback || 'Assessment completed successfully.',
-        timeTaken: timeTaken ? parseInt(timeTaken, 10) : null,
+        studentId: ctx.userId,
+        workspaceId: ctx.workspaceId || null,
+        examId: typeof examId === 'string' && examId ? examId : 'custom-exam',
+        subject: subject.trim(),
+        score: Math.round(scoreValue),
+        totalMarks: Math.round(totalValue),
+        percentage: Number.isFinite(percentValue) ? percentValue : Math.round((scoreValue / totalValue) * 1000) / 10,
+        grade: typeof grade === 'string' && grade ? grade : '—',
+        status: typeof status === 'string' && status ? status : 'completed',
+        feedback: typeof feedback === 'string' && feedback ? feedback : null,
+        timeTaken: Number.isFinite(Number(timeTaken)) ? Math.round(Number(timeTaken)) : null,
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: newResult,
-    }, { status: 201 });
-
-  } catch (error: any) {
+    return jsonOk(newResult, { status: 201 });
+  } catch (error) {
+    if (error instanceof Error && AUTHZ_ERRORS.includes(error.message)) return mapAuthzError(error);
     console.error('[API_RESULTS_POST_ERROR]', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: error.message || 'Failed to submit test results',
-      },
-      { status: 500 }
-    );
+    return jsonError('RESULT_SAVE_FAILED', 'The result could not be saved.', 500);
   }
 }
-

@@ -16,6 +16,54 @@ function assertRole(role: string) {
   return r === 'teacher' || r === 'principal';
 }
 
+/**
+ * The filter behind both the question list and its count.
+ *
+ * Shared on purpose: `getQuestionCount` exists so a caller can ask "how many?" without
+ * downloading a page of rows to measure, and a count that applied even slightly different
+ * filters would disagree with the screen it is labelling. One builder, no drift.
+ */
+function buildQuestionWhere(workspaceId: string, query: AuthRequest['query']): any {
+  const { subject, type, difficulty, search, tag, reviewStatus } = query;
+  const where: any = { workspaceId, isArchived: false };
+  if (subject) where.subject = { equals: subject as string, mode: 'insensitive' };
+  if (type) where.type = type as string;
+  if (difficulty) where.difficulty = difficulty as string;
+  if (tag) where.tags = { has: tag as string };
+  if (search) where.questionText = { contains: search as string, mode: 'insensitive' };
+  if (reviewStatus) where.reviewStatus = reviewStatus as string;
+  return where;
+}
+
+/**
+ * How many questions match a filter, without sending any of them.
+ *
+ * The principal dashboard needs the size of the review queue. It used to fetch a capped
+ * page of 100 rows and count those, which meant shipping a hundred questions to display
+ * one number — and saying "At least 100 in the review queue" once it hit the cap, because
+ * it could not see past it. (`pagination.total` is returned by the list, but the browser's
+ * `api()` helper unwraps only `data`, so it never reaches the caller.) Accepts the same
+ * query parameters as the list.
+ */
+export const getQuestionCount = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const user = await loadRequestingUser(req);
+    if (!user || !user.workspaceId) {
+      res.status(400).json({ success: false, code: 'MISSING_WORKSPACE', message: 'Workspace mapping not found.' });
+      return;
+    }
+    if (!assertRole(user.role)) {
+      res.status(403).json({ success: false, code: 'ACCESS_DENIED', message: 'Only teachers and principals can view the question bank.' });
+      return;
+    }
+
+    const total = await prisma.question.count({ where: buildQuestionWhere(user.workspaceId, req.query) });
+    res.json({ success: true, data: { total } });
+  } catch (error: any) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 export const getQuestions = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const user = await loadRequestingUser(req);
@@ -31,15 +79,8 @@ export const getQuestions = async (req: AuthRequest, res: Response): Promise<voi
     const page = parseInt(req.query.page as string) || 1;
     const limit = Math.min(parseInt(req.query.limit as string) || 20, 100);
     const skip = (page - 1) * limit;
-    const { subject, type, difficulty, search, tag, reviewStatus } = req.query;
 
-    const where: any = { workspaceId: user.workspaceId, isArchived: false };
-    if (subject) where.subject = { equals: subject as string, mode: 'insensitive' };
-    if (type) where.type = type as string;
-    if (difficulty) where.difficulty = difficulty as string;
-    if (tag) where.tags = { has: tag as string };
-    if (search) where.questionText = { contains: search as string, mode: 'insensitive' };
-    if (reviewStatus) where.reviewStatus = reviewStatus as string;
+    const where = buildQuestionWhere(user.workspaceId, req.query);
 
     const [questions, total] = await Promise.all([
       prisma.question.findMany({
@@ -221,6 +262,8 @@ export const bulkImportQuestions = async (req: AuthRequest, res: Response): Prom
       return;
     }
 
+    const isPrincipalImporter = user.role.toLowerCase() === 'principal';
+
     const items = req.body?.questions;
     if (!Array.isArray(items) || items.length === 0) {
       res.status(400).json({ success: false, message: 'questions must be a non-empty array.' });
@@ -245,6 +288,10 @@ export const bulkImportQuestions = async (req: AuthRequest, res: Response): Prom
       valid.push({
         workspaceId: user.workspaceId,
         createdByUserId: user.id,
+        // Same approval rule as createQuestion. Without this the schema default
+        // ('approved') applied, so a teacher could skip a principal's review
+        // simply by importing questions instead of writing them one at a time.
+        reviewStatus: isPrincipalImporter ? 'approved' : 'pending',
         type: item.type,
         difficulty: DIFFICULTIES.includes(item.difficulty) ? item.difficulty : 'medium',
         subject: item.subject,

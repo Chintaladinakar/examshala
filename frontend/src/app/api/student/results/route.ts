@@ -1,35 +1,31 @@
-import { NextResponse } from 'next/server';
 import { requireSchoolAuth } from '@/lib/school/authz';
-import * as resultsService from '@/lib/results-service';
+import { jsonError, jsonOk, mapAuthzError } from '@/lib/school/http';
+import { getStudentResults, summarizeResults } from '@/lib/results-service';
 
+const AUTHZ_ERRORS = ['UNAUTHORIZED', 'FORBIDDEN', 'NO_WORKSPACE', 'WORKSPACE_SUSPENDED'];
+
+/**
+ * GET /api/student/results
+ *
+ * The signed-in student's results with the figures and the score-over-time
+ * series the results screen draws.
+ */
 export async function GET() {
   try {
     const ctx = await requireSchoolAuth();
-    const userId = ctx.userId;
+    const results = await getStudentResults(ctx.userId, ctx.workspaceId || undefined);
 
-    const data = await resultsService.getStudentResults(userId);
-    if (!data) {
-      return NextResponse.json(
-        { error: 'Student profile not found' },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json(data);
-  } catch (error: any) {
-    if (error?.message === 'UNAUTHORIZED') {
-      return NextResponse.json(
-        { error: 'Unauthorized access' },
-        { status: 401 }
-      );
-    }
-    
-    // Log exception context for diagnostic purposes
+    return jsonOk({
+      stats: summarizeResults(results),
+      timelinePerformance: [...results]
+        .filter((r) => r.percentage !== null && r.completedAt)
+        .sort((a, b) => new Date(a.completedAt!).getTime() - new Date(b.completedAt!).getTime())
+        .map((r) => ({ examName: r.title, percentage: r.percentage, completedAt: r.completedAt })),
+      recentResults: results.slice(0, 5),
+    });
+  } catch (error) {
+    if (error instanceof Error && AUTHZ_ERRORS.includes(error.message)) return mapAuthzError(error);
     console.error('[STUDENT_RESULTS_API_ERROR]', error);
-    
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return jsonError('RESULTS_FAILED', 'Results could not be loaded.', 500);
   }
 }

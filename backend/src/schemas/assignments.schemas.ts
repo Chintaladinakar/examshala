@@ -1,8 +1,12 @@
 import { z } from 'zod';
 
-// uploadedFiles are URLs today (see assignments.controller.ts) — capped in count and per-item
-// length so a malformed/abusive payload can't balloon the AssignmentSubmission row.
-const uploadedFiles = z.array(z.string().max(2000)).max(20).optional();
+// uploadedFiles are `UploadedFile` ids, not URLs: the client uploads real bytes to
+// `POST /api/uploads` (with `purpose=submission`) and sends back the ids it was given.
+// `resolveSubmissionFiles` in assignments.controller.ts then checks each one belongs to
+// this workspace and was uploaded by this same student, so nothing client-supplied is
+// persisted as the record of what was handed in. Shaped like an id here so an abusive
+// payload is refused before it reaches the database.
+const uploadedFiles = z.array(z.string().min(1).max(64)).max(10).optional();
 
 export const submitAssignmentSchema = z.object({
   assignmentId: z.string().min(1),

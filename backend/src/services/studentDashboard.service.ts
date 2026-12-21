@@ -255,117 +255,25 @@ export const getScheduleAggregatedData = async (studentId: string, workspaceIdCo
     };
   });
 
-  // 3. Fetch Enrolled Classes & Dynamically Generate Live Class Sessions
-  const enrolledClasses = await prisma.classStudent.findMany({
-    where: { studentId },
-    include: {
-      Class: {
-        include: {
-          teachers: {
-            include: {
-              Teacher: { select: { name: true } }
-            }
-          }
-        }
-      }
-    }
-  });
-
-  const liveClassEvents: any[] = [];
-  
-  // Weekly class timings structure
-  // Let's generate recurring events for the current week (-3 days, +3 days)
-  const dateRange: Date[] = [];
-  for (let i = -3; i <= 3; i++) {
-    const d = new Date();
-    d.setDate(now.getDate() + i);
-    dateRange.push(d);
-  }
-
-  const getDayName = (date: Date) => {
-    return date.toLocaleDateString('en-US', { weekday: 'long' });
-  };
-
-  const classList = enrolledClasses.map(ec => ec.Class);
-  
-  // Under this plan, we do NOT use hardcoded mock classes fallback.
-  // We strictly use the actual class list the student is enrolled in.
-  const classesToUse = classList;
-
-  classesToUse.forEach((cls, idx) => {
-    const daysAndHours: { day: string; hour: number; minute: number }[] = [];
-    if (idx % 3 === 0) {
-      daysAndHours.push({ day: 'Monday', hour: 10, minute: 0 });
-      daysAndHours.push({ day: 'Wednesday', hour: 10, minute: 0 });
-      daysAndHours.push({ day: 'Friday', hour: 10, minute: 0 });
-    } else if (idx % 3 === 1) {
-      daysAndHours.push({ day: 'Tuesday', hour: 11, minute: 30 });
-      daysAndHours.push({ day: 'Thursday', hour: 11, minute: 30 });
-    } else {
-      daysAndHours.push({ day: 'Wednesday', hour: 14, minute: 0 });
-      daysAndHours.push({ day: 'Friday', hour: 14, minute: 0 });
-    }
-
-    dateRange.forEach(date => {
-      const dayName = getDayName(date);
-      const match = daysAndHours.find(dh => dh.day === dayName);
-      
-      if (match) {
-        const sessionStart = new Date(date);
-        sessionStart.setHours(match.hour, match.minute, 0, 0);
-        const sessionEnd = new Date(sessionStart.getTime() + 60 * 60 * 1000); // 1 hour duration
-        
-        let status = 'Upcoming';
-        if (now > sessionEnd) {
-          status = 'Completed';
-        } else if (now >= sessionStart && now <= sessionEnd) {
-          status = 'Live';
-        } else {
-          status = 'Upcoming';
-        }
-
-        const teacherName = (cls.teachers && cls.teachers[0]?.Teacher?.name) || 'Class Professor';
-
-        liveClassEvents.push({
-          id: `live-class-${cls.id}-${date.getFullYear()}-${date.getMonth()}-${date.getDate()}-${match.hour}`,
-          title: `${cls.name} Live Interactive Session`,
-          type: 'Live Class',
-          dateTime: sessionStart,
-          endDateTime: sessionEnd,
-          duration: 60,
-          status,
-          metadata: {
-            subject: cls.name,
-            teacherName,
-            joinUrl: 'https://meet.google.com/abc-defg-hij',
-          }
-        });
-      }
-    });
-  });
+  // Live class sessions used to be invented here: a hardcoded weekly timetable
+  // was turned into "Live Interactive Session" events, each carrying the same
+  // placeholder join link (https://meet.google.com/abc-defg-hij). The product has
+  // no live-session feature and no such data, so nothing is generated. Real
+  // scheduled periods live in TimetableSlot and are served by the timetable API.
 
   // Combine and sort chronologically
-  const allEvents = [...examEvents, ...assignmentEvents, ...liveClassEvents];
+  const allEvents = [...examEvents, ...assignmentEvents];
   allEvents.sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime());
 
   // Aggregate stats
   const upcomingExamsCount = examEvents.filter(e => e.status === 'Upcoming' || e.status === 'Live').length;
   const pendingAssignmentsCount = assignmentEvents.filter(e => e.status === 'Upcoming').length;
-  
-  const nextLiveSession = liveClassEvents
-    .filter(e => e.status === 'Upcoming' || e.status === 'Live')
-    .sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime())[0] || null;
 
   return {
     events: allEvents,
     stats: {
       upcomingExamsCount,
-      pendingAssignmentsCount,
-      nextLiveSession: nextLiveSession ? {
-        title: nextLiveSession.title,
-        dateTime: nextLiveSession.dateTime,
-        joinUrl: nextLiveSession.metadata.joinUrl
-      } : null
+      pendingAssignmentsCount
     }
   };
 };
@@ -400,9 +308,15 @@ export const getAttendanceAggregatedData = async (
 
   const classMap = new Map(classes.map((c) => [c.id, c.name]));
 
+  // A late student attended. The teacher and principal screens have always
+  // counted 'late' as attending (see school.controller.ts and
+  // scheduler.service.ts); counting only 'present' here meant a student saw a
+  // lower attendance rate than their own school did.
+  const attended = (status: string) => status === 'present' || status === 'late';
+
   const byClass = classIds.map((classId) => {
     const classRecords = records.filter((r) => r.classId === classId);
-    const presentCount = classRecords.filter((r) => r.status === 'present').length;
+    const presentCount = classRecords.filter((r) => attended(r.status)).length;
     const total = classRecords.length;
     return {
       classId,
@@ -415,7 +329,7 @@ export const getAttendanceAggregatedData = async (
   });
 
   const totalRecords = records.length;
-  const totalPresent = records.filter((r) => r.status === 'present').length;
+  const totalPresent = records.filter((r) => attended(r.status)).length;
 
   return {
     overallAttendanceRate: totalRecords ? Math.round((totalPresent / totalRecords) * 1000) / 10 : null,

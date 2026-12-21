@@ -134,6 +134,17 @@ exports.Prisma.UserScalarFieldEnum = {
   mode: 'mode',
   firstLogin: 'firstLogin',
   notificationPrefs: 'notificationPrefs',
+  createdAt: 'createdAt',
+  deletedAt: 'deletedAt'
+};
+
+exports.Prisma.RefreshTokenScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  tokenHash: 'tokenHash',
+  expiresAt: 'expiresAt',
+  revokedAt: 'revokedAt',
+  replacedBy: 'replacedBy',
   createdAt: 'createdAt'
 };
 
@@ -178,6 +189,17 @@ exports.Prisma.StudentWorkspaceProfileScalarFieldEnum = {
   userId: 'userId',
   workspaceId: 'workspaceId',
   metadata: 'metadata'
+};
+
+exports.Prisma.TeacherWorkspaceProfileScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  workspaceId: 'workspaceId',
+  phone: 'phone',
+  qualification: 'qualification',
+  experienceYears: 'experienceYears',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
 };
 
 exports.Prisma.ExamScalarFieldEnum = {
@@ -332,6 +354,18 @@ exports.Prisma.NotificationScalarFieldEnum = {
   message: 'message',
   isRead: 'isRead',
   actionUrl: 'actionUrl',
+  createdAt: 'createdAt'
+};
+
+exports.Prisma.CalendarEventScalarFieldEnum = {
+  id: 'id',
+  workspaceId: 'workspaceId',
+  title: 'title',
+  description: 'description',
+  eventType: 'eventType',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  createdByUserId: 'createdByUserId',
   createdAt: 'createdAt'
 };
 
@@ -533,6 +567,7 @@ exports.Prisma.MaterialScalarFieldEnum = {
   title: 'title',
   type: 'type',
   fileUrl: 'fileUrl',
+  uploadedFileId: 'uploadedFileId',
   subject: 'subject',
   chapter: 'chapter',
   topic: 'topic',
@@ -546,6 +581,17 @@ exports.Prisma.MaterialScalarFieldEnum = {
   uploadDate: 'uploadDate'
 };
 
+exports.Prisma.UploadedFileScalarFieldEnum = {
+  id: 'id',
+  workspaceId: 'workspaceId',
+  uploadedByUserId: 'uploadedByUserId',
+  originalName: 'originalName',
+  mimeType: 'mimeType',
+  sizeBytes: 'sizeBytes',
+  storageKey: 'storageKey',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.SchoolLogScalarFieldEnum = {
   id: 'id',
   actionType: 'actionType',
@@ -553,6 +599,21 @@ exports.Prisma.SchoolLogScalarFieldEnum = {
   role: 'role',
   entityId: 'entityId',
   timestamp: 'timestamp'
+};
+
+exports.Prisma.LeaveRequestScalarFieldEnum = {
+  id: 'id',
+  workspaceId: 'workspaceId',
+  requesterId: 'requesterId',
+  requesterRole: 'requesterRole',
+  startDate: 'startDate',
+  endDate: 'endDate',
+  reason: 'reason',
+  status: 'status',
+  reviewedByUserId: 'reviewedByUserId',
+  reviewNote: 'reviewNote',
+  reviewedAt: 'reviewedAt',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.PlatformSettingsScalarFieldEnum = {
@@ -564,6 +625,7 @@ exports.Prisma.PlatformSettingsScalarFieldEnum = {
 
 exports.Prisma.ResultScalarFieldEnum = {
   id: 'id',
+  workspaceId: 'workspaceId',
   studentId: 'studentId',
   examId: 'examId',
   subject: 'subject',
@@ -622,10 +684,12 @@ exports.Prisma.NullsOrder = {
 
 exports.Prisma.ModelName = {
   User: 'User',
+  RefreshToken: 'RefreshToken',
   OTP: 'OTP',
   Workspace: 'Workspace',
   WorkspaceMembership: 'WorkspaceMembership',
   StudentWorkspaceProfile: 'StudentWorkspaceProfile',
+  TeacherWorkspaceProfile: 'TeacherWorkspaceProfile',
   Exam: 'Exam',
   ExamQuestion: 'ExamQuestion',
   ExamAttempt: 'ExamAttempt',
@@ -640,6 +704,7 @@ exports.Prisma.ModelName = {
   ConversationParticipant: 'ConversationParticipant',
   Message: 'Message',
   Notification: 'Notification',
+  CalendarEvent: 'CalendarEvent',
   ParentStudentLink: 'ParentStudentLink',
   AuditLog: 'AuditLog',
   Invite: 'Invite',
@@ -659,7 +724,9 @@ exports.Prisma.ModelName = {
   AssignmentSubmission: 'AssignmentSubmission',
   Question: 'Question',
   Material: 'Material',
+  UploadedFile: 'UploadedFile',
   SchoolLog: 'SchoolLog',
+  LeaveRequest: 'LeaveRequest',
   PlatformSettings: 'PlatformSettings',
   Result: 'Result',
   TimetableSlot: 'TimetableSlot'

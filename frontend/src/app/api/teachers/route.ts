@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { mapAuthzError, jsonError, jsonOk } from '@/lib/school/http';
 import { requirePrincipal, requireSchoolAuth } from '@/lib/school/authz';
@@ -75,6 +76,16 @@ export async function POST(req: NextRequest) {
     };
     const userId = await generateFancyUserId('teacher');
 
+    // A supplied password must be hashed with the same cost the backend uses.
+    // This previously wrote the raw string into `passwordHash`, which stored the
+    // password in clear text and left the account unable to sign in, because
+    // bcrypt.compare can never match a plaintext hash. A teacher created with no
+    // password keeps a null hash and sets one through "Forgot password".
+    const passwordHash =
+      typeof body.password === 'string' && body.password.length > 0
+        ? await bcrypt.hash(body.password, 12)
+        : null;
+
     const teacher = await prisma.user.create({
       data: {
         id: userId,
@@ -82,7 +93,7 @@ export async function POST(req: NextRequest) {
         email,
         role: 'teacher',
         workspaceId: ctx.workspaceId,
-        passwordHash: body.password ? body.password : null,
+        passwordHash,
         isActive: true,
         status: 'ACTIVE',
         mode: 'teacher',

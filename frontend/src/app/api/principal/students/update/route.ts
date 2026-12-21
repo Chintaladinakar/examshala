@@ -15,30 +15,24 @@ export async function PATCH(req: NextRequest) {
       name?: string;
       email?: string;
       phone?: string;
-      parentName?: string;
-      parentPhone?: string;
-      classId?: string;
-      targetClassId?: string;
+      targetClassId?: string | null;
     };
 
     const { studentId, action } = body;
     if (!studentId) return jsonError('BAD_REQUEST', 'studentId is required');
 
-    // Confirm student exists
     const student = await prisma.user.findFirst({
       where: { id: studentId, workspaceId: ctx.workspaceId, role: 'student' },
+      select: { id: true, isActive: true },
     });
-
-    if (!student) return jsonError('NOT_FOUND', 'Student not found');
+    if (!student) return jsonError('NOT_FOUND', 'Student not found', 404);
 
     if (action === 'toggle_status') {
       const nextActive = typeof body.isActive === 'boolean' ? body.isActive : !student.isActive;
       const updated = await prisma.user.update({
         where: { id: studentId },
-        data: {
-          isActive: nextActive,
-          status: nextActive ? 'ACTIVE' : 'INACTIVE',
-        },
+        data: { isActive: nextActive, status: nextActive ? 'ACTIVE' : 'INACTIVE' },
+        select: { id: true, isActive: true, status: true },
       });
 
       await prisma.schoolLog.create({
@@ -50,40 +44,31 @@ export async function PATCH(req: NextRequest) {
         },
       });
 
-      return jsonOk({ id: studentId, isActive: updated.isActive, status: updated.status });
+      return jsonOk(updated);
     }
 
     if (action === 'transfer_class') {
-      const { targetClassId } = body;
-      
-      // Wipe old class assignments
-      await prisma.classStudent.deleteMany({
-        where: { studentId },
-      });
+      const targetClassId = body.targetClassId || null;
 
-      let nextClass = null;
+      let nextClass: { id: string; name: string } | null = null;
       if (targetClassId) {
         const target = await prisma.class.findFirst({
           where: { id: targetClassId, workspaceId: ctx.workspaceId },
+          select: { id: true, name: true },
         });
-        if (!target) return jsonError('BAD_REQUEST', 'Target class not found in this workspace');
-        
-        await prisma.classStudent.create({
-          data: {
-            classId: targetClassId,
-            studentId,
-          },
-        });
-        nextClass = { id: target.id, name: target.name };
+        if (!target) return jsonError('BAD_REQUEST', 'That class is not part of this workspace');
+        nextClass = target;
       }
 
+      // One transaction so a student is never left without a class because the
+      // second write failed after the first one removed the old membership.
+      await prisma.$transaction([
+        prisma.classStudent.deleteMany({ where: { studentId, Class: { workspaceId: ctx.workspaceId } } }),
+        ...(nextClass ? [prisma.classStudent.create({ data: { classId: nextClass.id, studentId } })] : []),
+      ]);
+
       await prisma.schoolLog.create({
-        data: {
-          actionType: 'student_transferred',
-          entityId: studentId,
-          role: ctx.role,
-          userId: ctx.userId,
-        },
+        data: { actionType: 'student_transferred', entityId: studentId, role: ctx.role, userId: ctx.userId },
       });
 
       return jsonOk({ id: studentId, class: nextClass });
@@ -92,33 +77,42 @@ export async function PATCH(req: NextRequest) {
     if (action === 'update_profile') {
       const name = (body.name || '').trim();
       const email = (body.email || '').trim().toLowerCase();
+      if (!name || !email) return jsonError('BAD_REQUEST', 'Name and email are required');
 
-      if (!name || !email) {
-        return jsonError('BAD_REQUEST', 'Name and email are required');
+      const emailOwner = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+      if (emailOwner && emailOwner.id !== studentId) {
+        return jsonError('BAD_REQUEST', 'Another account already uses that email address');
       }
 
       const updated = await prisma.user.update({
         where: { id: studentId },
         data: { name, email },
+        select: { id: true, name: true, email: true },
       });
+
+      // The phone number lives in the student's workspace profile — the same
+      // place the student's own profile screen reads and writes it.
+      let phone: string | null = null;
+      if (body.phone !== undefined) {
+        const existing = await prisma.studentWorkspaceProfile.findUnique({
+          where: { userId_workspaceId: { userId: studentId, workspaceId: ctx.workspaceId } },
+          select: { metadata: true },
+        });
+        const metadata = (existing?.metadata ?? {}) as Record<string, unknown>;
+        phone = body.phone.trim() || null;
+        const nextMetadata = { ...metadata, mobileNumber: phone };
+        await prisma.studentWorkspaceProfile.upsert({
+          where: { userId_workspaceId: { userId: studentId, workspaceId: ctx.workspaceId } },
+          update: { metadata: nextMetadata },
+          create: { userId: studentId, workspaceId: ctx.workspaceId, metadata: nextMetadata },
+        });
+      }
 
       await prisma.schoolLog.create({
-        data: {
-          actionType: 'student_profile_updated',
-          entityId: studentId,
-          role: ctx.role,
-          userId: ctx.userId,
-        },
+        data: { actionType: 'student_profile_updated', entityId: studentId, role: ctx.role, userId: ctx.userId },
       });
 
-      return jsonOk({
-        id: studentId,
-        name: updated.name,
-        email: updated.email,
-        phone: body.phone,
-        parentName: body.parentName,
-        parentContact: body.parentPhone,
-      });
+      return jsonOk({ ...updated, phone });
     }
 
     return jsonError('BAD_REQUEST', 'Unknown action');

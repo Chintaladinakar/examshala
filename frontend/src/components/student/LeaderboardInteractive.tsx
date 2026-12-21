@@ -1,70 +1,123 @@
 'use client';
 
-import React from 'react';
-import { Trophy, Medal } from 'lucide-react';
+import * as React from 'react';
+import { RotateCw } from 'lucide-react';
+import { TableEmptyRow, TableFrame } from '@/components/app/data-table';
+import { Meter } from '@/components/app/meter';
+import { PageHeader } from '@/components/app/page-header';
+import { StatStrip } from '@/components/app/stat-strip';
+import { ErrorState } from '@/components/app/states';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { api } from '@/lib/api';
+import { formatPercent, pluralize } from '@/lib/format';
 import type { StudentLeaderboardData } from '@/lib/student/data';
+import { cn } from '@/lib/utils';
 
-const medalColor = (rank: number) => {
-  if (rank === 1) return 'text-amber-500';
-  if (rank === 2) return 'text-slate-400';
-  if (rank === 3) return 'text-orange-600';
-  return 'text-slate-300';
-};
+/**
+ * Class standings, ranked by the average percentage across published exam
+ * results. The server renders the first list; "Refresh" re-reads it.
+ */
+export function LeaderboardInteractive({ data: initial }: { data: StudentLeaderboardData }) {
+  const [data, setData] = React.useState(initial);
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<unknown>(null);
 
-export function LeaderboardInteractive({ data }: { data: StudentLeaderboardData }) {
+  React.useEffect(() => setData(initial), [initial]);
+
+  const refresh = React.useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await api.get<StudentLeaderboardData>('/api/proxy/api/student/leaderboard');
+      setData({ rankings: next?.rankings ?? [], myRank: next?.myRank ?? null });
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const rankings = data?.rankings ?? [];
+  const mine = data?.myRank ?? null;
+
   return (
-    <div className="space-y-8">
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-slate-400">Performance</p>
-        <h1 className="text-2xl font-bold text-slate-900">Leaderboard</h1>
-        <p className="text-sm text-slate-500">Ranked by average exam score across your classes.</p>
-      </div>
+    <>
+      <PageHeader
+        title="Leaderboard"
+        description="Everyone in your classes, ranked by their average score across published exams."
+        actions={
+          <Button variant="outline" onClick={() => void refresh()} disabled={busy}>
+            <RotateCw className={busy ? 'animate-spin' : undefined} />
+            Refresh
+          </Button>
+        }
+      />
 
-      {data.myRank && (
-        <div className="bg-gradient-to-r from-teal-600 to-teal-500 rounded-3xl p-6 text-white flex items-center justify-between shadow-lg">
-          <div className="flex items-center gap-4">
-            <Trophy className="w-10 h-10 text-white/90" />
-            <div>
-              <p className="text-sm text-teal-50">Your Rank</p>
-              <p className="text-2xl font-bold">#{data.myRank.rank}</p>
-            </div>
-          </div>
-          <div className="text-right">
-            <p className="text-sm text-teal-50">Average Score</p>
-            <p className="text-2xl font-bold">{data.myRank.averageScore}%</p>
-          </div>
-        </div>
-      )}
+      <div className="space-y-6">
+        {mine && (
+          <StatStrip
+            stats={[
+              { label: 'Your rank', value: `#${mine.rank}` },
+              { label: 'Your average', value: formatPercent(mine.averageScore) },
+            ]}
+          />
+        )}
 
-      <div className="bg-white rounded-3xl border border-slate-100 shadow-3xs overflow-hidden">
-        <div className="p-6 border-b border-slate-50">
-          <h2 className="font-semibold text-slate-900">Top Performers</h2>
-        </div>
-        {data.rankings.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-400">
-            No ranked results yet. Rankings appear once exam results are published.
-          </div>
-        ) : (
-          <div className="divide-y divide-slate-50">
-            {data.rankings.map((r) => (
-              <div
-                key={r.studentId}
-                className={`p-4 px-6 flex items-center gap-4 ${r.studentId === data.myRank?.studentId ? 'bg-teal-50/50' : ''}`}
-              >
-                <div className="w-8 flex items-center justify-center shrink-0">
-                  {r.rank <= 3 ? (
-                    <Medal className={`w-5 h-5 ${medalColor(r.rank)}`} />
-                  ) : (
-                    <span className="text-sm font-semibold text-slate-400">#{r.rank}</span>
-                  )}
-                </div>
-                <p className="flex-1 text-sm font-medium text-slate-900">{r.name}</p>
-                <p className="text-sm font-bold text-slate-700">{r.averageScore}%</p>
-              </div>
-            ))}
-          </div>
+        {error ? <ErrorState error={error} compact onRetry={() => void refresh()} /> : null}
+
+        <TableFrame>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-16 pl-4">Rank</TableHead>
+                <TableHead>Student</TableHead>
+                <TableHead className="w-48 text-right">Average</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rankings.length === 0 ? (
+                <TableEmptyRow
+                  columns={3}
+                  title="No rankings yet"
+                  description="Standings appear once exam results are published for your classes."
+                />
+              ) : (
+                rankings.map((row) => {
+                  const isMe = mine?.studentId === row.studentId;
+                  return (
+                    <TableRow key={row.studentId} className={cn(isMe && 'bg-accent hover:bg-accent')}>
+                      <TableCell className="pl-4 tabular">{row.rank}</TableCell>
+                      <TableCell className="font-medium">
+                        <span className="truncate">{row.name}</span>
+                        {isMe && <span className="ml-2 text-xs font-normal text-muted-foreground">You</span>}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center justify-end gap-3">
+                          <Meter
+                            value={row.averageScore}
+                            className="hidden w-24 shrink-0 sm:block"
+                            label={`${row.name} average`}
+                          />
+                          <span className="tabular">{formatPercent(row.averageScore)}</span>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableFrame>
+
+        {rankings.length > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {rankings.length >= 20
+              ? `Showing the top ${pluralize(rankings.length, 'student')} by average score.`
+              : 'Averages cover every exam result published to your classes.'}
+          </p>
         )}
       </div>
-    </div>
+    </>
   );
 }

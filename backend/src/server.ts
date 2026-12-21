@@ -33,7 +33,10 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+// The default 100 kB cap is too small for the profile-photo endpoint, which
+// takes a resized image as a data URL. The photo itself is validated and size
+// limited in studentProfile.service.ts; this only sets the outer ceiling.
+app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
 app.use(requestLogger);
 
