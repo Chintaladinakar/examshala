@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { tryRefreshAccessToken } from '@/lib/auth-session';
+import { backendBaseUrl } from '@/lib/backend-url';
 
-const BACKEND_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
+const BACKEND_BASE_URL = backendBaseUrl();
 
 // Streams a private uploaded material file through to the browser. The browser navigates here
 // directly (window.open), so this must be a real GET route (not JSON) that forwards the

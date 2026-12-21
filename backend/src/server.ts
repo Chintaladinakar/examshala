@@ -133,6 +133,9 @@ const startServer = async () => {
   }
 };
 
-startServer();
+// Vercel invokes the exported Express app. A local process owns its listener and
+// performs the startup dependency check; a Vercel function exposes readiness via
+// /api/health/ready without terminating during module initialization.
+if (!process.env.VERCEL) startServer();
 
 export default app;

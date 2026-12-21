@@ -1,7 +1,7 @@
 import { AppError } from '@/lib/error-handler';
+import { backendBaseUrl } from '@/lib/backend-url';
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:5000';
+export const API_BASE_URL = backendBaseUrl();
 
 /**
  * Paths `fetchJson` keeps on this origin (Next.js route handlers). Every other

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { backendBaseUrl } from '@/lib/backend-url';
 
-const BACKEND_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
+const BACKEND_BASE_URL = backendBaseUrl();
 
 // Cookie-based auth is CSRF-prone by default: browsers attach cookies to cross-site requests
 // automatically. As a defense-in-depth check on top of SameSite=Strict on the session cookie,

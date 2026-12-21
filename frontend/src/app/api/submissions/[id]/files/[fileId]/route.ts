@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { tryRefreshAccessToken } from '@/lib/auth-session';
+import { backendBaseUrl } from '@/lib/backend-url';
 
-const BACKEND_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
+const BACKEND_BASE_URL = backendBaseUrl();
 
 /**
  * Streams one file attached to one assignment submission.

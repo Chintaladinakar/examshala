@@ -3,8 +3,9 @@ import { cookies } from 'next/headers';
 import crypto from 'crypto';
 import { jsonOk, jsonError } from '@/lib/school/http';
 import { setAuthCookies, clearAuthCookies } from '@/lib/auth-session';
+import { backendBaseUrl } from '@/lib/backend-url';
 
-const BACKEND_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
+const BACKEND_BASE_URL = backendBaseUrl();
 
 function base64UrlDecode(input: string): Buffer {
   const padded = input.replace(/-/g, '+').replace(/_/g, '/').padEnd(input.length + ((4 - (input.length % 4)) % 4), '=');

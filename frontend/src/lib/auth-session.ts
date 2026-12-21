@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
+import { backendBaseUrl } from '@/lib/backend-url';
 
-const BACKEND_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
+const BACKEND_BASE_URL = backendBaseUrl();
 
 // Must track the backend's real token lifetimes (src/lib/jwt.ts JWT_EXPIRES_IN default and
 // src/lib/refreshToken.ts REFRESH_TOKEN_TTL_MS) — these are just how long the *cookies*

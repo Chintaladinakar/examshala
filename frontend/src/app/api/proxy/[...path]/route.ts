@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { tryRefreshAccessToken } from '@/lib/auth-session';
 import { fetchWithTimeout } from '@/lib/fetch-with-timeout';
+import { backendBaseUrl } from '@/lib/backend-url';
 
-const BACKEND_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:5000').replace(/\/$/, '');
+const BACKEND_BASE_URL = backendBaseUrl();
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
